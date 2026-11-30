@@ -1,7 +1,5 @@
-CLAUDE.md
 csharp-homework.md
-docs/
-.claude/
+.claude/settings.local.json
 
 # .NET build output
 bin/

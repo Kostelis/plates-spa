@@ -1,0 +1,50 @@
+# Plates: roadmap
+
+Where the project stands and the path to a presentable prototype. `CLAUDE.md` points here; the design document (`Plates_projektavimo_dokumentas.md`) and the backend spec (`docs/specs/2026-10-26-plates-backend.md`) still define the rules and the full product. This file records what we build now, what we defer and in which order.
+
+## Chosen path: lean prototype (decided 2026-11-29)
+
+Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular): the client logs a workout, the coach sees both decisions with reasons, a 1000 kg set is rejected. Plus the section 4 modifiability check on its own branch.
+
+**In scope**
+
+- Backend as in the spec, except the deferred items below: Identity + JWT, gym context from the JWT only, `TenantId` + global query filters, roles and `[Flags] Permission`, invitations, plan limits, admin endpoints (gyms, plan change), exercise catalogue, programs and assignment, Targets and Records, workout `POST` (one transaction, idempotency, concurrency token), coach client list with stuck count and decisions. A gym isolation test for every endpoint.
+- Demo data seeded at startup in Development (spec, account decision 8).
+- The second scheme ("top set with back-off sets") on its own branch.
+- Angular pages: login, the client's workout page (Targets → form → decisions and reasons, rule 1 errors), the coach's client list (stuck count) and a client's decisions.
+
+**Deferred** (stays in the spec, marked there; presented as next steps)
+
+- Angular pages for the owner (invitations, plan usage), the platform administrator (gyms, plans), accepting an invitation, and program creation and assignment. The backend endpoints and their tests are built; the demo uses seeded data and the OpenAPI document instead.
+- Custom exercises (spec, account decision 5): catalogue exercises only.
+- Moving a client to another coach (spec, account decision 1).
+
+## Steps
+
+| # | Step | Status | Slices |
+|---|---|---|---|
+| 1 | Skeleton | done (merged) | `docs/slices/plates-backend/01` |
+| 2 | Engine: `Weight`, rules 1–7, validation | done (merged) | `docs/slices/plates-backend/02`–`05` |
+| – | Interim demo page for the C# homework | done, branch `plates-demo` (not merged; replaced in step 4) | `docs/slices/plates-backend/06` |
+| 3 | Accounts and login | **next** | not written yet (`/to-slices`) |
+| 4 | Programs and workouts API | planned | not written yet |
+| 5 | Demonstration: demo data, second scheme branch | planned | not written yet |
+| 6 | Angular client (lean pages) | planned; needs its own spec first | not written yet |
+
+Write a step's slices (`/to-slices`) when the step starts, not earlier. Update the Status column and link the slice files as they are written.
+
+## Estimate (2026-11-29)
+
+About 10–12 slices left. Hand-written code roughly 2,300–3,400 lines plus 1,100–1,800 lines of tests; the codebase grows to about 3× today's ~1,850 lines. The Angular part is the least certain.
+
+## Packages and tools to add
+
+Check each before adding (`CLAUDE.md` rule) and record why it is needed.
+
+- Step 3–4: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design` + the `dotnet-ef` tool, `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `Microsoft.AspNetCore.Authentication.JwtBearer`, `Testcontainers.PostgreSql` (tests need Docker running).
+- Step 6: Angular CLI, NSwag (TypeScript client from the OpenAPI document), an nginx service in `docker-compose.yml`; Angular Material optional.
+
+## Decision log
+
+- 2026-11-29: lean path chosen (above).
+- 2026-11-29: `CLAUDE.md`, `docs/` and `.claude/` are tracked in git so every machine and session has them; `csharp-homework.md` stays gitignored.

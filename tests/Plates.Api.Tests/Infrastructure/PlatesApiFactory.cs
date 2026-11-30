@@ -46,10 +46,10 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         new(new DbContextOptionsBuilder<PlatesDbContext>().UseNpgsql(_postgres.GetConnectionString()).Options, gymContext);
 
     /// <summary>Seeds a Gym with an owner, a coach and a client directly through the database.</summary>
-    public async Task<SeededGym> SeedGymAsync(string? name = null)
+    public async Task<SeededGym> SeedGymAsync()
     {
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var gym = new Gym { Id = Guid.NewGuid(), Name = name ?? $"Gym {suffix}" };
+        var gym = new Gym { Id = Guid.NewGuid(), Name = $"Gym {suffix}" };
 
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatesDbContext>();
@@ -64,14 +64,16 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         return new SeededGym(gym.Id, gym.Name, owner, coach, client);
     }
 
-    public Task<HttpClient> CreateClientForAdminAsync() =>
-        CreateClientForAsync(new SeededUser(Guid.Empty, AdminEmail, AdminPassword, "", Roles.PlatformAdmin));
-
     /// <summary>An HttpClient that sends the user's JWT, obtained from <c>POST /auth/login</c>.</summary>
-    public async Task<HttpClient> CreateClientForAsync(SeededUser user)
+    public Task<HttpClient> CreateClientForAsync(SeededUser user) => CreateClientAsync(user.Email, user.Password);
+
+    /// <summary>An HttpClient that sends the platform administrator's JWT.</summary>
+    public Task<HttpClient> CreateClientForAdminAsync() => CreateClientAsync(AdminEmail, AdminPassword);
+
+    private async Task<HttpClient> CreateClientAsync(string email, string password)
     {
         var client = CreateClient();
-        var response = await client.PostAsJsonAsync("/auth/login", new { email = user.Email, password = user.Password });
+        var response = await client.PostAsJsonAsync("/auth/login", new { email, password });
         response.EnsureSuccessStatusCode();
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);

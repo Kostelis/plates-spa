@@ -31,7 +31,7 @@ public static class PlatformAdminBootstrap
             return;
         }
 
-        var admin = new User { Id = Guid.NewGuid(), UserName = email, Email = email, DisplayName = "Platform administrator" };
+        var admin = new User { Id = Guid.NewGuid(), UserName = email, Email = email, DisplayName = "Platformos administratorius" };
         var result = await userManager.CreateAsync(admin, password);
         if (result.Succeeded)
         {

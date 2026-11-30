@@ -46,6 +46,8 @@ dotnet user-secrets set "PlatformAdmin:Password" "<password>"    # optional
 dotnet run
 ```
 
+Outside Development the API does not migrate the database: apply migrations (`dotnet ef database update --project src/Plates.Api`) before starting it.
+
 Migrations: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Plates.Api --output-dir Data/Migrations`.
 
 ## Build and test

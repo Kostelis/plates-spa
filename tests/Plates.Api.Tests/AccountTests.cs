@@ -27,12 +27,34 @@ public class AccountTests(PlatesApiFactory factory)
     {
         var gym = await factory.SeedGymAsync();
         var client = factory.CreateClient();
+        var before = DateTimeOffset.UtcNow;
 
         var response = await client.PostAsJsonAsync("/auth/login", new { email = gym.Coach.Email, password = gym.Coach.Password }, Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>(Ct);
         Assert.Equal(3, login!.Token.Split('.').Length);
+        // Lifetime 8 hours, in the response and in the token itself.
+        Assert.InRange(login.ExpiresAt, before.AddHours(8).AddSeconds(-1), DateTimeOffset.UtcNow.AddHours(8).AddSeconds(1));
+        Assert.Equal(login.ExpiresAt.UtcDateTime, new JsonWebToken(login.Token).ValidTo, TimeSpan.FromSeconds(1));
+    }
+
+    [Theory]
+    [InlineData("", "Some-password-1")]
+    [InlineData("coach", "")]
+    [InlineData("coach", null)]
+    [InlineData(null, "Some-password-1")]
+    public async Task Login_WithEmptyEmailOrPassword_Returns401(string? email, string? password)
+    {
+        var gym = await factory.SeedGymAsync();
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/auth/login", new { email = email == "coach" ? gym.Coach.Email : email, password }, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(Ct);
+        Assert.Equal("Neteisingas el. paštas arba slaptažodis", problem!.Detail);
     }
 
     [Fact]
@@ -141,7 +163,7 @@ public class AccountTests(PlatesApiFactory factory)
     {
         var gymA = await factory.SeedGymAsync();
         await factory.SeedGymAsync();
-        await using var db = factory.CreateDbContext(new GymContext(gymA.Owner.Id, new HashSet<string> { Roles.Owner }, gymA.Id));
+        await using var db = factory.CreateDbContext(new GymContext(gymA.Owner.Id, gymA.Owner.DisplayName, new HashSet<string> { Roles.Owner }, gymA.Id));
 
         var userIds = await db.Users.Select(u => u.Id).ToListAsync(Ct);
 
@@ -154,7 +176,7 @@ public class AccountTests(PlatesApiFactory factory)
     public async Task GymFilter_WithAdminContext_ReturnsNoGymUsers()
     {
         await factory.SeedGymAsync();
-        await using var db = factory.CreateDbContext(new GymContext(Guid.NewGuid(), new HashSet<string> { Roles.PlatformAdmin }, TenantId: null));
+        await using var db = factory.CreateDbContext(new GymContext(Guid.NewGuid(), "Platformos administratorius", new HashSet<string> { Roles.PlatformAdmin }, TenantId: null));
 
         Assert.Empty(await db.Users.ToListAsync(Ct));
     }

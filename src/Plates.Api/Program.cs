@@ -29,7 +29,9 @@ builder.Services.AddIdentityCore<User>()
 
 builder.Services.AddOptions<JwtSettings>()
     .BindConfiguration(JwtSettings.Section)
-    .Validate(jwt => jwt.SigningKey.Length >= 32, "Jwt:SigningKey must be set (user secrets or environment) and at least 32 characters long.")
+    .Validate(
+        jwt => jwt.SigningKey.Length >= JwtSettings.MinSigningKeyLength,
+        $"Jwt:SigningKey must be set (user secrets or environment) and at least {JwtSettings.MinSigningKeyLength} characters long.")
     .ValidateOnStart();
 builder.Services.AddSingleton<TokenIssuer>();
 

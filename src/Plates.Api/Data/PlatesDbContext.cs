@@ -12,7 +12,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
     public DbSet<Gym> Gyms => Set<Gym>();
 
     /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
-    public Guid? CurrentTenantId => gymContext.TenantId;
+    private Guid? CurrentTenantId => gymContext.TenantId;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

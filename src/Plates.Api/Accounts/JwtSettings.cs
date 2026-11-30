@@ -8,6 +8,9 @@ public sealed class JwtSettings
 {
     public const string Section = "Jwt";
 
+    /// <summary>HMAC-SHA256 needs a key of at least 256 bits.</summary>
+    public const int MinSigningKeyLength = 32;
+
     public string Issuer { get; set; } = "";
 
     public string Audience { get; set; } = "";

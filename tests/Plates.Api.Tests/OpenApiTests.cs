@@ -1,9 +1,10 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Plates.Api.Tests.Infrastructure;
 
 namespace Plates.Api.Tests;
 
-public class OpenApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ApiCollection.Name)]
+public class OpenApiTests(PlatesApiFactory factory)
 {
     [Fact]
     public async Task PublishesOpenApiDocumentInDevelopment()
@@ -14,5 +15,15 @@ public class OpenApiTests(WebApplicationFactory<Program> factory) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("\"openapi\"", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_IncludesAccountEndpointsAndBearerScheme()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        Assert.Contains("\"/auth/login\"", document);
+        Assert.Contains("\"/me\"", document);
+        Assert.Contains("\"bearer\"", document);
     }
 }

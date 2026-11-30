@@ -26,7 +26,7 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 | 1 | Skeleton | done (merged) | `docs/slices/plates-backend/01` |
 | 2 | Engine: `Weight`, rules 1–7, validation | done (merged) | `docs/slices/plates-backend/02`–`05` |
 | – | Interim demo page for the C# homework | done, branch `plates-demo` (not merged; replaced in step 4) | `docs/slices/plates-backend/06` |
-| 3 | Accounts and login | **next**: slices written, 07 first | `docs/slices/plates-backend/07`–`11` |
+| 3 | Accounts and login | **in progress**: 07 done (branch `accounts-login-tracer`), 08 next | `docs/slices/plates-backend/07`–`11` |
 | 4 | Programs and workouts API | planned | not written yet |
 | 5 | Demonstration: demo data, second scheme branch | planned | not written yet |
 | 6 | Angular client (lean pages) | planned; needs its own spec first | not written yet |

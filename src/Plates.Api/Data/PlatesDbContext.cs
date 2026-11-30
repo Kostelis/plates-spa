@@ -1,0 +1,60 @@
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Plates.Api.Accounts;
+
+namespace Plates.Api.Data;
+
+public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymContext gymContext)
+    : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
+{
+    public DbSet<Gym> Gyms => Set<Gym>();
+
+    /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
+    private Guid? CurrentTenantId => gymContext.TenantId;
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<Gym>(gym =>
+        {
+            gym.Property(g => g.Name).HasMaxLength(200);
+            gym.Property(g => g.Plan).HasConversion<string>().HasMaxLength(20);
+        });
+
+        builder.Entity<User>(user =>
+        {
+            user.Property(u => u.DisplayName).HasMaxLength(200);
+            user.HasOne<Gym>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
+            user.HasOne<User>().WithMany().HasForeignKey(u => u.CoachId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<IdentityRole<Guid>>().HasData(Accounts.Roles.Seed);
+
+        ApplyGymFilters(builder);
+    }
+
+    /// <summary>
+    /// Gives every <see cref="IGymOwned"/> entity the filter
+    /// <c>CurrentTenantId != null &amp;&amp; e.TenantId == CurrentTenantId</c>.
+    /// </summary>
+    private void ApplyGymFilters(ModelBuilder builder)
+    {
+        // A reference to this context's property, which EF Core re-reads for every query.
+        var currentTenantId = Expression.Property(Expression.Constant(this), nameof(CurrentTenantId));
+
+        foreach (var entityType in builder.Model.GetEntityTypes()
+                     .Where(t => typeof(IGymOwned).IsAssignableFrom(t.ClrType)))
+        {
+            var entity = Expression.Parameter(entityType.ClrType, "e");
+            var tenantId = Expression.Convert(Expression.Property(entity, "TenantId"), typeof(Guid?));
+            var filter = Expression.AndAlso(
+                Expression.NotEqual(currentTenantId, Expression.Constant(null, typeof(Guid?))),
+                Expression.Equal(tenantId, currentTenantId));
+
+            builder.Entity(entityType.ClrType).HasQueryFilter(Expression.Lambda(filter, entity));
+        }
+    }
+}

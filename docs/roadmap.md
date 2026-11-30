@@ -26,7 +26,7 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 | 1 | Skeleton | done (merged) | `docs/slices/plates-backend/01` |
 | 2 | Engine: `Weight`, rules 1–7, validation | done (merged) | `docs/slices/plates-backend/02`–`05` |
 | – | Interim demo page for the C# homework | done, branch `plates-demo` (not merged; replaced in step 4) | `docs/slices/plates-backend/06` |
-| 3 | Accounts and login | **next** | not written yet (`/to-slices`) |
+| 3 | Accounts and login | **next**: slices written, 07 first | `docs/slices/plates-backend/07`–`11` |
 | 4 | Programs and workouts API | planned | not written yet |
 | 5 | Demonstration: demo data, second scheme branch | planned | not written yet |
 | 6 | Angular client (lean pages) | planned; needs its own spec first | not written yet |
@@ -48,3 +48,4 @@ Check each before adding (`CLAUDE.md` rule) and record why it is needed.
 
 - 2026-11-29: lean path chosen (above).
 - 2026-11-29: `CLAUDE.md`, `docs/` and `.claude/` are tracked in git so every machine and session has them; `csharp-homework.md` stays gitignored.
+- 2026-11-30: step 3 sliced into 07–11 (linear). Users carry `TenantId` and are gym-filtered; `IgnoreQueryFilters()` only in login, invitation lookup/accept and admin, each tested (spec, account decision 6). The administrator's owner invitation can include the coach role (decision 3). The coach's client list with the Stuck count moves to step 4.

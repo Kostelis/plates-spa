@@ -44,4 +44,5 @@
 - **Extra Lithuanian text** (approved with the test list): „Vardas negali būti ilgesnis nei 200 simbolių“ (400, name over 200 characters after trimming, the `DisplayName` column length).
 - **One test beyond the approved list:** five Invitations accepted in parallel with the same email: one succeeds, the others get „Šis el. paštas jau naudojamas“ and stay pending. It is the only test that reaches the unique-index branch.
 - **`User.MaxDisplayNameLength` and `User.MinPasswordLength`** constants: shared by the model, the Identity options and the endpoint, so the limits cannot drift apart. No model change (no migration).
+- **Login trims the email, matching accept** (after review): an email padded with spaces logs in. New test in `AccountTests`; existing tests unchanged.
 - **Test fixture:** `PlatesApiFactory.SeedInvitationAsync` (through the real `InvitationIssuer`, with an optional adjustment for expired, accepted or revoked). Earlier tests unchanged.

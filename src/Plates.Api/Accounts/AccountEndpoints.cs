@@ -25,12 +25,14 @@ public static class AccountEndpoints
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Login(
         LoginRequest request, PlatesDbContext db, UserManager<User> userManager, TokenIssuer tokenIssuer)
     {
-        if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
+        // Trimmed like the email accepted with an Invitation.
+        var email = request.Email?.Trim();
+        if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(request.Password))
         {
             return InvalidCredentialsProblem();
         }
 
-        var normalizedEmail = userManager.NormalizeName(request.Email);
+        var normalizedEmail = userManager.NormalizeName(email);
 
         // Gym filter bypass (spec, account decision 6): login is anonymous, and the email is unique across Gyms.
         var user = await db.Users.IgnoreQueryFilters()

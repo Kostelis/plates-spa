@@ -32,7 +32,6 @@ builder.Services.AddIdentityCore<User>(options =>
     {
         // One password rule, checked with a Lithuanian text by the endpoints; Identity's own check is only a backstop.
         options.Password.RequiredLength = User.MinPasswordLength;
-        options.Password.RequiredUniqueChars = 1;
         options.Password.RequireDigit = false;
         options.Password.RequireLowercase = false;
         options.Password.RequireUppercase = false;

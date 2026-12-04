@@ -97,6 +97,7 @@ public static class InvitationEndpoints
 
         // Gym filter bypass (accept), and the single-use guarantee: only a pending, unexpired row is updated. A second
         // accept of the same token waits on this row's lock, then sees Accepted and updates nothing.
+        // The expiry condition is redundant with the state check above by design: it keeps the guarantee in this one statement.
         var claimed = await db.Invitations.IgnoreQueryFilters()
             .Where(i => i.Id == invitation.Id && i.Status == InvitationStatus.Pending && i.ExpiresAt > now)
             .ExecuteUpdateAsync(i => i.SetProperty(x => x.Status, InvitationStatus.Accepted));

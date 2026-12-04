@@ -28,7 +28,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
         builder.Entity<User>(user =>
         {
-            user.Property(u => u.DisplayName).HasMaxLength(200);
+            user.Property(u => u.DisplayName).HasMaxLength(User.MaxDisplayNameLength);
             user.HasOne<Gym>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
             user.HasOne<User>().WithMany().HasForeignKey(u => u.CoachId).OnDelete(DeleteBehavior.Restrict);
         });

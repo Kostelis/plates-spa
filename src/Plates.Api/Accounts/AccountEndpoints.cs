@@ -57,11 +57,20 @@ public static class AccountEndpoints
             ? await db.Gyms.Where(g => g.Id == tenantId).Select(g => new GymResponse(g.Id, g.Name)).SingleOrDefaultAsync()
             : null;
 
+        // The coach is in the client's own Gym, so the gym filter stays on.
+        var userId = gymContext.UserId!.Value;
+        var coach = await db.Users
+            .Where(u => u.Id == userId)
+            .SelectMany(u => db.Users.Where(c => c.Id == u.CoachId))
+            .Select(c => new CoachResponse(c.Id, c.DisplayName))
+            .SingleOrDefaultAsync();
+
         return new MeResponse(
-            gymContext.UserId!.Value,
+            userId,
             gymContext.DisplayName,
             gymContext.Roles.Order().ToArray(),
-            gym);
+            gym,
+            coach);
     }
 
     private static ProblemHttpResult InvalidCredentialsProblem() =>
@@ -72,6 +81,9 @@ public sealed record LoginRequest(string? Email, string? Password);
 
 public sealed record LoginResponse(string Token, DateTimeOffset ExpiresAt);
 
-public sealed record MeResponse(Guid UserId, string DisplayName, string[] Roles, GymResponse? Gym);
+/// <summary><see cref="Coach"/> is the client's coach; null for every other role.</summary>
+public sealed record MeResponse(Guid UserId, string DisplayName, string[] Roles, GymResponse? Gym, CoachResponse? Coach);
 
 public sealed record GymResponse(Guid Id, string Name);
+
+public sealed record CoachResponse(Guid Id, string DisplayName);

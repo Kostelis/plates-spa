@@ -12,3 +12,15 @@ public enum Plan
     /// <summary>No client limit.</summary>
     Unlimited,
 }
+
+public static class PlanExtensions
+{
+    /// <summary>How many clients the Plan allows; null for no limit.</summary>
+    public static int? ClientLimit(this Plan plan) => plan switch
+    {
+        Plan.UpTo5Clients => 5,
+        Plan.UpTo30Clients => 30,
+        Plan.Unlimited => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(plan), plan, null),
+    };
+}

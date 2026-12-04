@@ -1,10 +1,13 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Plates.Api.Accounts;
+using Plates.Api.Admin;
 using Plates.Api.Data;
+using Plates.Api.Invitations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,8 @@ builder.Services.AddOpenApi(options =>
     options.AddOperationTransformer<BearerSecurityTransformer>();
 });
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddDbContext<PlatesDbContext>(options =>
@@ -34,6 +39,14 @@ builder.Services.AddOptions<JwtSettings>()
         $"Jwt:SigningKey must be set (user secrets or environment) and at least {JwtSettings.MinSigningKeyLength} characters long.")
     .ValidateOnStart();
 builder.Services.AddSingleton<TokenIssuer>();
+
+builder.Services.AddOptions<InvitationSettings>()
+    .BindConfiguration(InvitationSettings.Section)
+    .Validate(
+        invitations => Uri.TryCreate(invitations.BaseUrl, UriKind.Absolute, out _),
+        "Invitations:BaseUrl must be an absolute URL (the Angular client's address).")
+    .ValidateOnStart();
+builder.Services.AddSingleton<InvitationIssuer>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -72,5 +85,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapAccountEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();

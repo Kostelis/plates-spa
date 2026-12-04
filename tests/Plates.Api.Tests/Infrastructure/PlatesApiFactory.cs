@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Plates.Api.Accounts;
@@ -24,6 +25,9 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18").Build();
 
+    /// <summary>The API's <see cref="TimeProvider"/>: the real time unless a test freezes it.</summary>
+    public TestClock Clock { get; } = new();
+
     public async ValueTask InitializeAsync() => await _postgres.StartAsync();
 
     public override async ValueTask DisposeAsync()
@@ -39,6 +43,7 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
         builder.UseSetting("PlatformAdmin:Email", AdminEmail);
         builder.UseSetting("PlatformAdmin:Password", AdminPassword);
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 
     /// <summary>A database context that sees the data as the given gym context would.</summary>
@@ -62,6 +67,15 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         var client = await CreateUserAsync(userManager, gym.Id, $"client-{suffix}@plates.test", "Client " + suffix, Roles.Client, coachId: coach.Id);
 
         return new SeededGym(gym.Id, gym.Name, owner, coach, client);
+    }
+
+    /// <summary>Adds one more client, coached by the Gym's coach, to a seeded Gym.</summary>
+    public async Task<SeededUser> AddClientAsync(SeededGym gym)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        using var scope = Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        return await CreateUserAsync(userManager, gym.Id, $"client-{suffix}@plates.test", "Client " + suffix, Roles.Client, gym.Coach.Id);
     }
 
     /// <summary>An HttpClient that sends the user's JWT, obtained from <c>POST /auth/login</c>.</summary>

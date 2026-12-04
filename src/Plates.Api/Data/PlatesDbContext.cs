@@ -11,6 +11,8 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 {
     public DbSet<Gym> Gyms => Set<Gym>();
 
+    public DbSet<Invitation> Invitations => Set<Invitation>();
+
     /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
     private Guid? CurrentTenantId => gymContext.TenantId;
 
@@ -20,7 +22,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
         builder.Entity<Gym>(gym =>
         {
-            gym.Property(g => g.Name).HasMaxLength(200);
+            gym.Property(g => g.Name).HasMaxLength(Gym.MaxNameLength);
             gym.Property(g => g.Plan).HasConversion<string>().HasMaxLength(20);
         });
 
@@ -29,6 +31,15 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             user.Property(u => u.DisplayName).HasMaxLength(200);
             user.HasOne<Gym>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
             user.HasOne<User>().WithMany().HasForeignKey(u => u.CoachId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Invitation>(invitation =>
+        {
+            invitation.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
+            invitation.Property(i => i.TokenHash).HasMaxLength(Invitation.TokenHashLength);
+            invitation.HasIndex(i => i.TokenHash).IsUnique();
+            invitation.HasOne<Gym>().WithMany().HasForeignKey(i => i.TenantId).OnDelete(DeleteBehavior.Restrict);
+            invitation.HasOne<User>().WithMany().HasForeignKey(i => i.InvitedById).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<IdentityRole<Guid>>().HasData(Accounts.Roles.Seed);

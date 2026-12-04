@@ -1,0 +1,20 @@
+namespace Plates.Api.Accounts;
+
+/// <summary>What a user may do, granted per role (<see cref="RolePermissions"/>). A user holds the flags of all their roles.</summary>
+[Flags]
+public enum Permission
+{
+    None = 0,
+
+    /// <summary>List and create Gyms, change a Gym's Plan (platform administrator).</summary>
+    ManageGyms = 1,
+
+    /// <summary>Invite coaches into the own Gym (owner).</summary>
+    InviteCoaches = 2,
+
+    /// <summary>Invite clients into the own Gym (coach).</summary>
+    InviteClients = 4,
+
+    /// <summary>See the own Gym's Plan and client count (owner).</summary>
+    ViewPlanUsage = 8,
+}

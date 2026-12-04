@@ -34,7 +34,10 @@ public sealed class InvitationIssuer(TimeProvider timeProvider, IOptions<Invitat
         return (invitation, new InvitationLinkResponse(invitation.Id, roles, invitation.ExpiresAt, link));
     }
 
-    /// <summary>Lower-case hex SHA-256 of the token; the only form in which a token is stored or looked up.</summary>
+    /// <summary>
+    /// Lower-case hex SHA-256 of the token (<see cref="Invitation.TokenHashLength"/> characters, the column length);
+    /// the only form in which a token is stored or looked up.
+    /// </summary>
     public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }
 

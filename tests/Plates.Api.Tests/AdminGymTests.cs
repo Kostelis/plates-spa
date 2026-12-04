@@ -28,8 +28,8 @@ public class AdminGymTests(PlatesApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<CreateGymResponse>(Ct);
-        Assert.Equal($"/admin/gyms/{created!.Gym.Id}", response.Headers.Location?.OriginalString);
-        Assert.Equal(new AdminGym(created.Gym.Id, name, "UpTo5Clients", 5, 0), created.Gym);
+        Assert.Null(response.Headers.Location); // no single-Gym endpoint to point to
+        Assert.Equal(new AdminGym(created!.Gym.Id, name, "UpTo5Clients", 5, 0), created.Gym);
         Assert.Equal(["owner"], created.OwnerInvitation.Roles);
         Assert.Matches("^http://localhost:4200/invite/[A-Za-z0-9_-]{43}$", created.OwnerInvitation.Link);
     }

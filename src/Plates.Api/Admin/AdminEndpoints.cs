@@ -69,12 +69,14 @@ public static class AdminEndpoints
         CreateGymRequest request, PlatesDbContext db, InvitationIssuer invitationIssuer)
     {
         var name = request.Name?.Trim() ?? "";
-        if (name.Length == 0 || name.Length > Gym.MaxNameLength)
+        if (name.Length == 0)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["name"] = [name.Length == 0 ? NameRequired : NameTooLong],
-            });
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["name"] = [NameRequired] });
+        }
+
+        if (name.Length > Gym.MaxNameLength)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["name"] = [NameTooLong] });
         }
 
         var gym = new Gym { Id = Guid.NewGuid(), Name = name };
@@ -86,13 +88,14 @@ public static class AdminEndpoints
         db.Invitations.Add(invitation);
 
         await db.SaveChangesAsync();
-        return TypedResults.Created($"/admin/gyms/{gym.Id}", new CreateGymResponse(AdminGymResponse.From(gym, clientCount: 0), link));
+        // No Location header: there is no single-Gym endpoint to point to.
+        return TypedResults.Created((string?)null, new CreateGymResponse(AdminGymResponse.From(gym, clientCount: 0), link));
     }
 }
 
 public sealed record CreateGymRequest(string? Name, bool AlsoCoach);
 
-/// <summary><see cref="Plan"/> is taken as a string so an unknown value gets the Lithuanian error, not a binding error.</summary>
+/// <summary><see cref="Plan"/> is taken as a string so an unknown plan name gets the Lithuanian error, not a binding error.</summary>
 public sealed record ChangePlanRequest(string? Plan);
 
 public sealed record AdminGymResponse(Guid Id, string Name, Plan Plan, int? ClientLimit, int ClientCount)

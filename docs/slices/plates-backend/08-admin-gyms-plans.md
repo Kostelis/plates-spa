@@ -35,5 +35,6 @@
 
 - **Extra Lithuanian texts** (approved with the test list): „Sporto salės pavadinimas negali būti ilgesnis nei 200 simbolių“ (400, name over 200 characters after trimming), „Sporto salė nerasta“ (404, unknown Gym on `PUT /admin/gyms/{id}/plan`), „Pasirinkite planą“ (400, unknown or missing plan; only the exact names are accepted).
 - **One `IgnoreQueryFilters()` call, not two.** The client count across Gyms needs the bypass. Writing the owner Invitation into the new Gym does not: inserts never pass through the query filter, so it only sets `TenantId` to the new Gym. The test checks that the Invitation is visible through the new Gym's filter and not through another Gym's.
+- **`POST /admin/gyms` returns 201 without a `Location` header** (agreed after review): there is no single-Gym endpoint for it to point to.
 - **`clientCount` counts client users only.** Pending client Invitations join the count in slice 11, which puts the count in one shared place.
 - **Test fixture:** `PlatesApiFactory.Clock` (`TestClock`: real time until frozen, frozen at the current real time so JWTs stay valid) and `AddClientAsync`. Earlier tests unchanged.

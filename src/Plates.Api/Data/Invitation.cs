@@ -6,6 +6,9 @@ namespace Plates.Api.Data;
 /// </summary>
 public class Invitation : IGymOwned
 {
+    /// <summary>A SHA-256 hash (32 bytes) in lower-case hex: <see cref="Invitations.InvitationIssuer.Hash"/>.</summary>
+    public const int TokenHashLength = 64;
+
     public Guid Id { get; set; }
 
     /// <summary>The Gym the invitee joins.</summary>
@@ -24,7 +27,7 @@ public class Invitation : IGymOwned
     /// <summary>Pending until accepted or revoked; an expired Invitation stays Pending (expiry is read from <see cref="ExpiresAt"/>).</summary>
     public InvitationStatus Status { get; set; } = InvitationStatus.Pending;
 
-    /// <summary>Lower-case hex SHA-256 of the link's token.</summary>
+    /// <summary>Lower-case hex SHA-256 of the link's token, <see cref="TokenHashLength"/> characters.</summary>
     public required string TokenHash { get; set; }
 }
 

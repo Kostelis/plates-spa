@@ -36,7 +36,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
         builder.Entity<Invitation>(invitation =>
         {
             invitation.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
-            invitation.Property(i => i.TokenHash).HasMaxLength(64);
+            invitation.Property(i => i.TokenHash).HasMaxLength(Invitation.TokenHashLength);
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.HasOne<Gym>().WithMany().HasForeignKey(i => i.TenantId).OnDelete(DeleteBehavior.Restrict);
             invitation.HasOne<User>().WithMany().HasForeignKey(i => i.InvitedById).OnDelete(DeleteBehavior.Restrict);

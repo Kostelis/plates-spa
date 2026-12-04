@@ -39,6 +39,17 @@ public class AccountTests(PlatesApiFactory factory)
         Assert.Equal(login.ExpiresAt.UtcDateTime, new JsonWebToken(login.Token).ValidTo, TimeSpan.FromSeconds(1));
     }
 
+    [Fact]
+    public async Task Login_WithEmailPaddedWithSpaces_ReturnsJwt()
+    {
+        var gym = await factory.SeedGymAsync();
+
+        var response = await factory.CreateClient().PostAsJsonAsync(
+            "/auth/login", new { email = $"  {gym.Coach.Email}  ", password = gym.Coach.Password }, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("", "Some-password-1")]
     [InlineData("coach", "")]

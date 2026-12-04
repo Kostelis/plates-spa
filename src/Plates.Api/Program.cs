@@ -28,7 +28,18 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped(services =>
     GymContext.FromPrincipal(services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User));
 
-builder.Services.AddIdentityCore<User>()
+builder.Services.AddIdentityCore<User>(options =>
+    {
+        // One password rule, checked with a Lithuanian text by the endpoints; Identity's own check is only a backstop.
+        options.Password.RequiredLength = User.MinPasswordLength;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        // The user name is the email, validated by the endpoints; any character a valid address may hold is allowed.
+        // RequireUniqueEmail stays off: email uniqueness is the unique user name index.
+        options.User.AllowedUserNameCharacters = "";
+    })
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<PlatesDbContext>();
 
@@ -86,5 +97,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapAccountEndpoints();
 app.MapAdminEndpoints();
+app.MapInvitationEndpoints();
 
 app.Run();

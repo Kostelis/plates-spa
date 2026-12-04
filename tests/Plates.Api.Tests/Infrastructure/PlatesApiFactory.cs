@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Plates.Api.Accounts;
 using Plates.Api.Data;
+using Plates.Api.Invitations;
 using Testcontainers.PostgreSql;
 
 namespace Plates.Api.Tests.Infrastructure;
@@ -76,6 +77,23 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         using var scope = Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
         return await CreateUserAsync(userManager, gym.Id, $"client-{suffix}@plates.test", "Client " + suffix, Roles.Client, gym.Coach.Id);
+    }
+
+    /// <summary>
+    /// Seeds a pending Invitation into a Gym through the real <see cref="InvitationIssuer"/> and returns the link's
+    /// token. <paramref name="adjust"/> changes it before saving (e.g. expired, accepted or revoked).
+    /// Used until slice 10 adds the invitation endpoint.
+    /// </summary>
+    public async Task<string> SeedInvitationAsync(Guid gymId, string[] roles, Guid? invitedById, Action<Invitation>? adjust = null)
+    {
+        using var scope = Services.CreateScope();
+        var (invitation, link) = scope.ServiceProvider.GetRequiredService<InvitationIssuer>().Issue(gymId, roles, invitedById);
+        adjust?.Invoke(invitation);
+
+        var db = scope.ServiceProvider.GetRequiredService<PlatesDbContext>();
+        db.Invitations.Add(invitation);
+        await db.SaveChangesAsync();
+        return link.Link.Split('/')[^1];
     }
 
     /// <summary>An HttpClient that sends the user's JWT, obtained from <c>POST /auth/login</c>.</summary>

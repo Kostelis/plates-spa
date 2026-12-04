@@ -5,6 +5,11 @@ namespace Plates.Api.Data;
 /// <summary>An account. The email is the user name, unique across all Gyms.</summary>
 public class User : IdentityUser<Guid>, IGymOwned
 {
+    public const int MaxDisplayNameLength = 200;
+
+    /// <summary>The only password rule (Identity's <c>Password.RequiredLength</c>; its other rules are off).</summary>
+    public const int MinPasswordLength = 8;
+
     /// <summary>The user's Gym; null only for the platform administrator.</summary>
     public Guid? TenantId { get; set; }
 

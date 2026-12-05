@@ -18,6 +18,7 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 - Angular pages for the owner (invitations, plan usage), the platform administrator (gyms, plans), accepting an invitation, and program creation and assignment. The backend endpoints and their tests are built; the demo uses seeded data and the OpenAPI document instead.
 - Custom exercises (spec, account decision 5): catalogue exercises only.
 - Moving a client to another coach (spec, account decision 1).
+- Editing a program after creation (`PUT /programs/{id}`, part of spec account decision 4). The data model keeps state per client and exercise, so the rule "changed parameters keep the state" holds once editing is added.
 
 ## Steps
 
@@ -25,9 +26,9 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 |---|---|---|---|
 | 1 | Skeleton | done (merged) | `docs/slices/plates-backend/01` |
 | 2 | Engine: `Weight`, rules 1–7, validation | done (merged) | `docs/slices/plates-backend/02`–`05` |
-| – | Interim demo page for the C# homework | done, branch `plates-demo` (not merged; replaced in step 4) | `docs/slices/plates-backend/06` |
-| 3 | Accounts and login | **in progress**: 07–10 done (merged), 11 done (branch `client-invitations-plan-limits`); complete once 11 is merged | `docs/slices/plates-backend/07`–`11` |
-| 4 | Programs and workouts API | planned | not written yet |
+| – | Interim demo page for the C# homework | done, branch `plates-demo` (not merged); replaced by the step 4 workout API (`POST /workouts`, slice 14) and its section 7 scenario test (slice 16); superseded once step 4 is merged | `docs/slices/plates-backend/06` |
+| 3 | Accounts and login | done (merged) | `docs/slices/plates-backend/07`–`11` |
+| 4 | Programs and workouts API | **in progress**: 12–16 written, 12 next | `docs/slices/plates-backend/12`–`16` |
 | 5 | Demonstration: demo data, second scheme branch | planned | not written yet |
 | 6 | Angular client (lean pages) | planned; needs its own spec first | not written yet |
 
@@ -49,3 +50,4 @@ Check each before adding (`CLAUDE.md` rule) and record why it is needed.
 - 2026-11-29: lean path chosen (above).
 - 2026-11-29: `CLAUDE.md`, `docs/` and `.claude/` are tracked in git so every machine and session has them; `csharp-homework.md` stays gitignored.
 - 2026-11-30: step 3 sliced into 07–11 (linear). Users carry `TenantId` and are gym-filtered; `IgnoreQueryFilters()` only in login, invitation lookup/accept and admin, each tested (spec, account decision 6). The administrator's owner invitation can include the coach role (decision 3). The coach's client list with the Stuck count moves to step 4.
+- 2026-12-05: step 4 sliced into 12–16 (12 → 13 → 14, then 15 and 16 in either order). (A) A negative set weight is checked by the workout endpoint before engine input is built (`Weight` cannot be negative); the error comes from one new public engine method that reuses the engine's set ordinal; when any exist, only the negative-weight errors are listed. (B) Program editing is deferred (above). (C) A program is visible to and assignable by its creator coach only; an owner who is also coach acts as a coach, an owner without the coach role gets 403. Exercise state is per client and exercise: reassignment resets Target and Failure counter, the Record carries over. Workouts are unique by (client, workout ID); a resubmit returns the saved result whatever its body. The Stuck count covers only the active program's exercises.

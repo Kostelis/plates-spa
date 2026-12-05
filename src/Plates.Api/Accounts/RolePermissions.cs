@@ -6,9 +6,9 @@ public static class RolePermissions
     private static readonly Dictionary<string, Permission> ByRole = new()
     {
         [Roles.PlatformAdmin] = Permission.ManageGyms,
-        [Roles.Owner] = Permission.InviteCoaches | Permission.ViewPlanUsage,
-        [Roles.Coach] = Permission.InviteClients,
-        [Roles.Client] = Permission.None,
+        [Roles.Owner] = Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue,
+        [Roles.Coach] = Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue,
+        [Roles.Client] = Permission.ViewCatalogue,
     };
 
     /// <summary>The flags of all the given roles combined; an unknown role grants nothing.</summary>

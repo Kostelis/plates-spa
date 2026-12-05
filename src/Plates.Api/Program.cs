@@ -6,9 +6,12 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Plates.Api.Accounts;
 using Plates.Api.Admin;
+using Plates.Api.Catalogue;
 using Plates.Api.Data;
 using Plates.Api.Gyms;
 using Plates.Api.Invitations;
+using Plates.Api.Programs;
+using Plates.Engine;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +24,12 @@ builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton(TimeProvider.System);
+
+// One registration line per Progression scheme (design document section 4). The engine gets the DI clock, so a
+// replaced TimeProvider (tests) applies to the workout date check too.
+builder.Services.AddSingleton<IProgressionScheme, DoubleProgressionScheme>();
+builder.Services.AddSingleton(services => new ProgressionEngine(
+    services.GetRequiredService<IEnumerable<IProgressionScheme>>(), services.GetRequiredService<TimeProvider>()));
 
 builder.Services.AddDbContext<PlatesDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Plates")));
@@ -100,5 +109,7 @@ app.MapAccountEndpoints();
 app.MapAdminEndpoints();
 app.MapInvitationEndpoints();
 app.MapGymEndpoints();
+app.MapCatalogueEndpoints();
+app.MapProgramEndpoints();
 
 app.Run();

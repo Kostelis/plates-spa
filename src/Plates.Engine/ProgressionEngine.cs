@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 
 namespace Plates.Engine;
 
@@ -43,14 +44,22 @@ public sealed class ProgressionEngine(IEnumerable<IProgressionScheme> schemes, T
         return Scheme(exercise.SchemeKey).Progress(exercise.Parameters, state, log);
     }
 
+    /// <summary>True when a registered scheme has this exact (case-sensitive) key.</summary>
+    public bool HasScheme(string schemeKey) => Schemes.ContainsKey(schemeKey);
+
+    /// <summary>
+    /// Checks a coach's parameter JSON for program creation with the named scheme; see
+    /// <see cref="IProgressionScheme.TryCreateParameters"/>. An unknown key throws: check <see cref="HasScheme"/> first.
+    /// </summary>
+    public bool TryCreateParameters(string schemeKey, JsonElement input, out JsonElement parameters, out IReadOnlyList<string> errors) =>
+        Scheme(schemeKey).TryCreateParameters(input, out parameters, out errors);
+
     public int PlannedSets(ProgramExercise exercise) => Scheme(exercise.SchemeKey).PlannedSets(exercise.Parameters);
 
-    private IProgressionScheme Scheme(string key)
-    {
-        _schemes ??= schemes.ToDictionary(scheme => scheme.Key);
+    private Dictionary<string, IProgressionScheme> Schemes => _schemes ??= schemes.ToDictionary(scheme => scheme.Key);
 
-        return _schemes.TryGetValue(key, out var scheme)
+    private IProgressionScheme Scheme(string key) =>
+        Schemes.TryGetValue(key, out var scheme)
             ? scheme
             : throw new ArgumentException($"Unknown progression scheme '{key}'.", nameof(key));
-    }
 }

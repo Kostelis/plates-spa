@@ -182,6 +182,57 @@ namespace Plates.Api.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Plates.Api.Data.Exercise", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Exercises");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("b8a4e1f0-2c3d-4e5f-8a9b-0c1d2e3f4a01"),
+                            Name = "Pritūpimas"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8a4e1f0-2c3d-4e5f-8a9b-0c1d2e3f4a02"),
+                            Name = "Spaudimas gulint"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8a4e1f0-2c3d-4e5f-8a9b-0c1d2e3f4a03"),
+                            Name = "Mirties trauka"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8a4e1f0-2c3d-4e5f-8a9b-0c1d2e3f4a04"),
+                            Name = "Spaudimas stovint"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8a4e1f0-2c3d-4e5f-8a9b-0c1d2e3f4a05"),
+                            Name = "Štangos trauka pasilenkus"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8a4e1f0-2c3d-4e5f-8a9b-0c1d2e3f4a06"),
+                            Name = "Priekinis pritūpimas"
+                        });
+                });
+
             modelBuilder.Entity("Plates.Api.Data.Gym", b =>
                 {
                     b.Property<Guid>("Id")
@@ -245,6 +296,77 @@ namespace Plates.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Invitations");
+                });
+
+            modelBuilder.Entity("Plates.Api.Data.TrainingProgram", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CoachId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachId");
+
+                    b.HasIndex("TenantId", "CoachId");
+
+                    b.ToTable("Programs", (string)null);
+                });
+
+            modelBuilder.Entity("Plates.Api.Data.TrainingProgramExercise", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Parameters")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SchemeKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ProgramId", "ExerciseId")
+                        .IsUnique();
+
+                    b.HasIndex("ProgramId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("ProgramExercises", (string)null);
                 });
 
             modelBuilder.Entity("Plates.Api.Data.User", b =>
@@ -392,6 +514,42 @@ namespace Plates.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Plates.Api.Data.TrainingProgram", b =>
+                {
+                    b.HasOne("Plates.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Plates.Api.Data.Gym", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Plates.Api.Data.TrainingProgramExercise", b =>
+                {
+                    b.HasOne("Plates.Api.Data.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Plates.Api.Data.TrainingProgram", null)
+                        .WithMany("Exercises")
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Plates.Api.Data.Gym", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Plates.Api.Data.User", b =>
                 {
                     b.HasOne("Plates.Api.Data.User", null)
@@ -403,6 +561,11 @@ namespace Plates.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Plates.Api.Data.TrainingProgram", b =>
+                {
+                    b.Navigation("Exercises");
                 });
 #pragma warning restore 612, 618
         }

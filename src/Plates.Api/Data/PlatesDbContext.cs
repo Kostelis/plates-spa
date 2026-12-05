@@ -13,6 +13,12 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
+    public DbSet<Exercise> Exercises => Set<Exercise>();
+
+    public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
+
+    public DbSet<TrainingProgramExercise> ProgramExercises => Set<TrainingProgramExercise>();
+
     /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
     private Guid? CurrentTenantId => gymContext.TenantId;
 
@@ -40,6 +46,34 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.HasOne<Gym>().WithMany().HasForeignKey(i => i.TenantId).OnDelete(DeleteBehavior.Restrict);
             invitation.HasOne<User>().WithMany().HasForeignKey(i => i.InvitedById).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Exercise>(exercise =>
+        {
+            exercise.Property(e => e.Name).HasMaxLength(Exercise.MaxNameLength);
+            exercise.HasIndex(e => e.Name).IsUnique();
+            exercise.HasData(CatalogueExercises.Seed);
+        });
+
+        builder.Entity<TrainingProgram>(program =>
+        {
+            program.ToTable("Programs");
+            program.Property(p => p.Name).HasMaxLength(TrainingProgram.MaxNameLength);
+            program.HasIndex(p => new { p.TenantId, p.CoachId });
+            program.HasOne<Gym>().WithMany().HasForeignKey(p => p.TenantId).OnDelete(DeleteBehavior.Restrict);
+            program.HasOne<User>().WithMany().HasForeignKey(p => p.CoachId).OnDelete(DeleteBehavior.Restrict);
+            program.HasMany(p => p.Exercises).WithOne().HasForeignKey(e => e.ProgramId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TrainingProgramExercise>(exercise =>
+        {
+            exercise.ToTable("ProgramExercises");
+            exercise.Property(e => e.SchemeKey).HasMaxLength(TrainingProgramExercise.MaxSchemeKeyLength);
+            exercise.Property(e => e.Parameters).HasColumnType("jsonb");
+            exercise.HasIndex(e => new { e.ProgramId, e.ExerciseId }).IsUnique();
+            exercise.HasIndex(e => new { e.ProgramId, e.Position }).IsUnique();
+            exercise.HasOne<Gym>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
+            exercise.HasOne<Exercise>().WithMany().HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<IdentityRole<Guid>>().HasData(Accounts.Roles.Seed);

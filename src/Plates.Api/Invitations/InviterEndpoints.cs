@@ -53,7 +53,7 @@ public static class InviterEndpoints
     {
         var now = timeProvider.GetUtcNow();
         var invitations = await db.Invitations
-            .Where(i => i.Status == InvitationStatus.Pending && i.ExpiresAt > now)
+            .Where(Invitation.PendingAt(now))
             .OrderByDescending(i => i.CreatedAt).ThenBy(i => i.Id)
             .Select(i => new InvitationResponse(
                 i.Id,
@@ -76,7 +76,7 @@ public static class InviterEndpoints
     {
         var now = timeProvider.GetUtcNow();
         var revoked = await db.Invitations
-            .Where(i => i.Id == id && i.Status == InvitationStatus.Pending && i.ExpiresAt > now)
+            .Where(Invitation.PendingAt(now)).Where(i => i.Id == id)
             .ExecuteUpdateAsync(i => i.SetProperty(x => x.Status, InvitationStatus.Revoked));
         if (revoked == 1)
         {

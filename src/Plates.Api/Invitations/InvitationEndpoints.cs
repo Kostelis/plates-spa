@@ -101,11 +101,12 @@ public static class InvitationEndpoints
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        // Gym filter bypass (accept), and the single-use guarantee: only a pending, unexpired row is updated. A second
-        // accept of the same token waits on this row's lock, then sees Accepted and updates nothing.
-        // The expiry condition is redundant with the state check above by design: it keeps the guarantee in this one statement.
+        // Gym filter bypass (accept), and the single-use guarantee: only a pending, unexpired row is updated
+        // (Invitation.PendingAt). A second accept of the same token waits on this row's lock, then sees Accepted and
+        // updates nothing. PendingAt's expiry condition is redundant with the state check above by design: it keeps the
+        // guarantee in this one statement.
         var claimed = await db.Invitations.IgnoreQueryFilters()
-            .Where(i => i.Id == invitation.Id && i.Status == InvitationStatus.Pending && i.ExpiresAt > now)
+            .Where(Invitation.PendingAt(now)).Where(i => i.Id == invitation.Id)
             .ExecuteUpdateAsync(i => i.SetProperty(x => x.Status, InvitationStatus.Accepted));
         if (claimed != 1)
         {
@@ -202,7 +203,11 @@ public static class InvitationEndpoints
         }
     }
 
-    /// <summary>Why the Invitation can no longer be accepted (409 or 410), or null while it is pending and unexpired.</summary>
+    /// <summary>
+    /// Why the Invitation can no longer be accepted (409 or 410), or null while it is pending and unexpired. The in-memory
+    /// form of <see cref="Invitation.PendingAt"/>, which it must match (expired from <c>now &gt;= ExpiresAt</c>); it stays
+    /// separate because it tells accepted, revoked and expired apart.
+    /// </summary>
     private static ProblemHttpResult? UnusableProblem(Invitation invitation, DateTimeOffset now) => invitation.Status switch
     {
         InvitationStatus.Accepted => AcceptedProblem(),

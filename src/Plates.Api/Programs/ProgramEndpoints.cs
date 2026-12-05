@@ -157,7 +157,7 @@ public static class ProgramEndpoints
     }
 
     /// <summary>The whole Catalogue (global, a few migration-seeded rows): its IDs and names.</summary>
-    private static Task<Dictionary<Guid, string>> CatalogueNamesAsync(PlatesDbContext db) =>
+    internal static Task<Dictionary<Guid, string>> CatalogueNamesAsync(PlatesDbContext db) =>
         db.Exercises.ToDictionaryAsync(e => e.Id, e => e.Name);
 }
 
@@ -181,7 +181,8 @@ public sealed record ProgramResponse(Guid Id, string Name, DateTimeOffset Create
             .Select(e => new ProgramExerciseResponse(e.ExerciseId, catalogue[e.ExerciseId], e.SchemeKey, ParseParameters(e.Parameters)))
             .ToArray());
 
-    private static JsonElement ParseParameters(string json)
+    /// <summary>The stored parameter JSON as an element that outlives its document.</summary>
+    internal static JsonElement ParseParameters(string json)
     {
         using var document = JsonDocument.Parse(json);
         return document.RootElement.Clone();

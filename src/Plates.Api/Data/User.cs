@@ -17,4 +17,7 @@ public class User : IdentityUser<Guid>, IGymOwned
 
     /// <summary>The client's coach; null for other roles.</summary>
     public Guid? CoachId { get; set; }
+
+    /// <summary>The client's one active program; null until a coach assigns one, and for other roles.</summary>
+    public Guid? ActiveProgramId { get; set; }
 }

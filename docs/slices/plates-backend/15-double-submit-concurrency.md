@@ -26,3 +26,4 @@
 
 - Spec: "Resubmitting a saved workout ID returns the saved result without running the engine." The body of a resubmit is not compared with the saved one (author, 2026-12-05).
 - The parallel tests are checked like slice 11's lock test: they must fail with the unique key or the concurrency token removed.
+- Known limitation from slice 13 (deferred, author 2026-12-05): two simultaneous assignments (`PUT /clients/{clientId}/program`) for the same client can both insert the same new exercise state row; the unique `(ClientId, ExerciseId)` index turns the second into a 500. The concurrency token on the state row guards updates, not inserts, so it does not cover this; decide here whether to handle it (e.g. catch the unique violation and return 409) or leave it documented.

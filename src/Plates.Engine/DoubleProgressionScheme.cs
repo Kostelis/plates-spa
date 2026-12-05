@@ -108,6 +108,8 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
 
     protected override int CountPlannedSets(DoubleProgressionParameters parameters) => parameters.Sets;
 
+    protected override Weight StartingTarget(DoubleProgressionParameters parameters) => parameters.StartingWeight;
+
     protected override int FailureCount(DoubleProgressionState state) => state.FailureCount;
 
     protected override SchemeDecision<DoubleProgressionState> Decide(

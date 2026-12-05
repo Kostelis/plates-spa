@@ -82,7 +82,7 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// <summary>
     /// Seeds a pending Invitation into a Gym through the real <see cref="InvitationIssuer"/> and returns the link's
     /// token. <paramref name="adjust"/> changes it before saving (e.g. expired, accepted or revoked).
-    /// Used until slice 10 adds the invitation endpoint.
+    /// Reaches states and inviters that <c>POST /invitations</c> cannot produce.
     /// </summary>
     public async Task<string> SeedInvitationAsync(Guid gymId, string[] roles, Guid? invitedById, Action<Invitation>? adjust = null)
     {

@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace Plates.Api.Data;
 
 /// <summary>
@@ -29,6 +31,13 @@ public class Invitation : IGymOwned
 
     /// <summary>Lower-case hex SHA-256 of the link's token, <see cref="TokenHashLength"/> characters.</summary>
     public required string TokenHash { get; set; }
+
+    /// <summary>
+    /// The one definition of "still usable" at <paramref name="now"/>: pending (neither accepted nor revoked) and not yet
+    /// expired. An Invitation is expired from the moment <c>now &gt;= ExpiresAt</c>.
+    /// </summary>
+    public static Expression<Func<Invitation, bool>> PendingAt(DateTimeOffset now) =>
+        i => i.Status == InvitationStatus.Pending && i.ExpiresAt > now;
 }
 
 public enum InvitationStatus

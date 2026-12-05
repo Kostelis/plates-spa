@@ -8,7 +8,10 @@ using Plates.Api.Data;
 
 namespace Plates.Api.Invitations;
 
-/// <summary>The invitee's endpoints: look up an Invitation link and accept it. Both anonymous.</summary>
+/// <summary>
+/// The invitee's endpoints: look up an Invitation link and accept it, both anonymous. The inviter's endpoints share
+/// the <c>/invitations</c> group (<see cref="InviterEndpoints"/>).
+/// </summary>
 public static class InvitationEndpoints
 {
     public const string InvitationNotFound = "Kvietimas nerastas";
@@ -29,9 +32,12 @@ public static class InvitationEndpoints
 
     public static void MapInvitationEndpoints(this IEndpointRouteBuilder app)
     {
-        var invitations = app.MapGroup("/invitations").WithTags("Invitations").AllowAnonymous();
-        invitations.MapGet("/{token}", Lookup);
-        invitations.MapPost("/{token}/accept", Accept);
+        // No auth convention on the group: AllowAnonymous overrides any authorization requirement, so it goes on the
+        // two token endpoints only, and the inviter's endpoints set their own permission.
+        var invitations = app.MapGroup("/invitations").WithTags("Invitations");
+        invitations.MapGet("/{token}", Lookup).AllowAnonymous();
+        invitations.MapPost("/{token}/accept", Accept).AllowAnonymous();
+        invitations.MapInviterEndpoints();
     }
 
     /// <summary>Which Gym and role(s) the link is for and until when it is valid.</summary>
@@ -95,11 +101,12 @@ public static class InvitationEndpoints
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        // Gym filter bypass (accept), and the single-use guarantee: only a pending, unexpired row is updated. A second
-        // accept of the same token waits on this row's lock, then sees Accepted and updates nothing.
-        // The expiry condition is redundant with the state check above by design: it keeps the guarantee in this one statement.
+        // Gym filter bypass (accept), and the single-use guarantee: only a pending, unexpired row is updated
+        // (Invitation.PendingAt). A second accept of the same token waits on this row's lock, then sees Accepted and
+        // updates nothing. PendingAt's expiry condition is redundant with the state check above by design: it keeps the
+        // guarantee in this one statement.
         var claimed = await db.Invitations.IgnoreQueryFilters()
-            .Where(i => i.Id == invitation.Id && i.Status == InvitationStatus.Pending && i.ExpiresAt > now)
+            .Where(Invitation.PendingAt(now)).Where(i => i.Id == invitation.Id)
             .ExecuteUpdateAsync(i => i.SetProperty(x => x.Status, InvitationStatus.Accepted));
         if (claimed != 1)
         {
@@ -196,7 +203,11 @@ public static class InvitationEndpoints
         }
     }
 
-    /// <summary>Why the Invitation can no longer be accepted (409 or 410), or null while it is pending and unexpired.</summary>
+    /// <summary>
+    /// Why the Invitation can no longer be accepted (409 or 410), or null while it is pending and unexpired. The in-memory
+    /// form of <see cref="Invitation.PendingAt"/>, which it must match (expired from <c>now &gt;= ExpiresAt</c>); it stays
+    /// separate because it tells accepted, revoked and expired apart.
+    /// </summary>
     private static ProblemHttpResult? UnusableProblem(Invitation invitation, DateTimeOffset now) => invitation.Status switch
     {
         InvitationStatus.Accepted => AcceptedProblem(),

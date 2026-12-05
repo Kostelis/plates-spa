@@ -50,6 +50,20 @@ public sealed class WorkoutValidator(Func<ProgramExercise, int> plannedSets, Tim
         return found.Count == 0;
     }
 
+    /// <summary>
+    /// The error for a set logged with a negative weight, which <see cref="Weight"/> cannot hold, so the caller checks for it
+    /// before building the input; it uses the same set ordinal as the rule 1 errors. <paramref name="kg"/> must be negative.
+    /// </summary>
+    public static ValidationError NegativeWeight(Guid exerciseId, int setNumber, decimal kg)
+    {
+        if (kg >= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(kg), kg, "The weight is not negative.");
+        }
+
+        return new ValidationError(exerciseId, setNumber, $"{SetName(setNumber)} svoris {Lithuanian.FormatKg(kg)} negali būti neigiamas");
+    }
+
     private static void ValidateSets(ExerciseLog log, List<ValidationError> errors)
     {
         for (var number = 1; number <= log.Sets.Count; number++)

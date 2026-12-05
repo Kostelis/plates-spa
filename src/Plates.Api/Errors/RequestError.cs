@@ -14,8 +14,11 @@ public sealed record RequestError(int? ExerciseIndex, Guid? ExerciseId, string M
 
 public static class RequestErrors
 {
-    /// <summary>One 400 <c>application/problem+json</c> listing every error under <c>errors</c>, in the given order.</summary>
-    public static ProblemHttpResult Problem(IReadOnlyList<RequestError> errors) =>
+    /// <summary>
+    /// One 400 <c>application/problem+json</c> listing every error under <c>errors</c>, in the given order: a
+    /// <see cref="RequestError"/>, or the engine's <c>ValidationError</c> for a workout.
+    /// </summary>
+    public static ProblemHttpResult Problem<TError>(IReadOnlyList<TError> errors) =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status400BadRequest,
             extensions: new Dictionary<string, object?> { ["errors"] = errors });

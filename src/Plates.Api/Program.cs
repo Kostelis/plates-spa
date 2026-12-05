@@ -11,6 +11,7 @@ using Plates.Api.Data;
 using Plates.Api.Gyms;
 using Plates.Api.Invitations;
 using Plates.Api.Programs;
+using Plates.Api.Workouts;
 using Plates.Engine;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -112,5 +113,6 @@ app.MapGymEndpoints();
 app.MapCatalogueEndpoints();
 app.MapProgramEndpoints();
 app.MapAssignmentEndpoints();
+app.MapWorkoutEndpoints();
 
 app.Run();

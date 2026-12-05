@@ -182,6 +182,45 @@ namespace Plates.Api.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Plates.Api.Data.ClientExerciseState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Record")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<string>("SchemeState")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<decimal>("Target")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ClientId", "ExerciseId")
+                        .IsUnique();
+
+                    b.ToTable("ExerciseStates", (string)null);
+                });
+
             modelBuilder.Entity("Plates.Api.Data.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
@@ -378,6 +417,9 @@ namespace Plates.Api.Data.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("ActiveProgramId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CoachId")
                         .HasColumnType("uuid");
 
@@ -434,6 +476,8 @@ namespace Plates.Api.Data.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActiveProgramId");
 
                     b.HasIndex("CoachId");
 
@@ -500,6 +544,27 @@ namespace Plates.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Plates.Api.Data.ClientExerciseState", b =>
+                {
+                    b.HasOne("Plates.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Plates.Api.Data.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Plates.Api.Data.Gym", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Plates.Api.Data.Invitation", b =>
                 {
                     b.HasOne("Plates.Api.Data.User", null)
@@ -552,6 +617,11 @@ namespace Plates.Api.Data.Migrations
 
             modelBuilder.Entity("Plates.Api.Data.User", b =>
                 {
+                    b.HasOne("Plates.Api.Data.TrainingProgram", null)
+                        .WithMany()
+                        .HasForeignKey("ActiveProgramId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Plates.Api.Data.User", null)
                         .WithMany()
                         .HasForeignKey("CoachId")

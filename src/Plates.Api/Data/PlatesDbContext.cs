@@ -19,6 +19,8 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
     public DbSet<TrainingProgramExercise> ProgramExercises => Set<TrainingProgramExercise>();
 
+    public DbSet<ClientExerciseState> ExerciseStates => Set<ClientExerciseState>();
+
     /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
     private Guid? CurrentTenantId => gymContext.TenantId;
 
@@ -37,6 +39,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             user.Property(u => u.DisplayName).HasMaxLength(User.MaxDisplayNameLength);
             user.HasOne<Gym>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
             user.HasOne<User>().WithMany().HasForeignKey(u => u.CoachId).OnDelete(DeleteBehavior.Restrict);
+            user.HasOne<TrainingProgram>().WithMany().HasForeignKey(u => u.ActiveProgramId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Invitation>(invitation =>
@@ -74,6 +77,18 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             exercise.HasIndex(e => new { e.ProgramId, e.Position }).IsUnique();
             exercise.HasOne<Gym>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             exercise.HasOne<Exercise>().WithMany().HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ClientExerciseState>(state =>
+        {
+            state.ToTable("ExerciseStates");
+            state.Property(s => s.Target).HasPrecision(5, 1);
+            state.Property(s => s.Record).HasPrecision(5, 1);
+            state.Property(s => s.SchemeState).HasColumnType("jsonb");
+            state.HasIndex(s => new { s.ClientId, s.ExerciseId }).IsUnique();
+            state.HasOne<Gym>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
+            state.HasOne<User>().WithMany().HasForeignKey(s => s.ClientId).OnDelete(DeleteBehavior.Restrict);
+            state.HasOne<Exercise>().WithMany().HasForeignKey(s => s.ExerciseId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<IdentityRole<Guid>>().HasData(Accounts.Roles.Seed);

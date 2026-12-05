@@ -15,5 +15,11 @@ public interface IProgressionScheme
     /// </summary>
     bool TryCreateParameters(JsonElement input, out JsonElement parameters, out IReadOnlyList<string> errors);
 
+    /// <summary>
+    /// The first Target and the fresh scheme state for an exercise when a program is assigned (no failures). The Target
+    /// is not rounded: it is what the coach entered.
+    /// </summary>
+    ExerciseStart Start(JsonElement parameters);
+
     ProgressionOutcome Progress(JsonElement parameters, ExerciseState state, ExerciseLog log);
 }

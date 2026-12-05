@@ -54,6 +54,9 @@ public sealed class ProgressionEngine(IEnumerable<IProgressionScheme> schemes, T
     public bool TryCreateParameters(string schemeKey, JsonElement input, out JsonElement parameters, out IReadOnlyList<string> errors) =>
         Scheme(schemeKey).TryCreateParameters(input, out parameters, out errors);
 
+    /// <summary>The first Target and fresh scheme state of a program exercise, for assignment; see <see cref="IProgressionScheme.Start"/>.</summary>
+    public ExerciseStart Start(ProgramExercise exercise) => Scheme(exercise.SchemeKey).Start(exercise.Parameters);
+
     public int PlannedSets(ProgramExercise exercise) => Scheme(exercise.SchemeKey).PlannedSets(exercise.Parameters);
 
     private Dictionary<string, IProgressionScheme> Schemes => _schemes ??= schemes.ToDictionary(scheme => scheme.Key);

@@ -23,4 +23,10 @@ public enum Permission
 
     /// <summary>List the Catalogue exercises (every Gym user; not the platform administrator, who has no Gym).</summary>
     ViewCatalogue = 32,
+
+    /// <summary>Assign an own program to an own client (coach).</summary>
+    AssignPrograms = 64,
+
+    /// <summary>See the own current Targets and Records (client).</summary>
+    ViewOwnTargets = 128,
 }

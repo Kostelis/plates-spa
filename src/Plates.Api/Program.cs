@@ -111,5 +111,6 @@ app.MapInvitationEndpoints();
 app.MapGymEndpoints();
 app.MapCatalogueEndpoints();
 app.MapProgramEndpoints();
+app.MapAssignmentEndpoints();
 
 app.Run();

@@ -8,7 +8,10 @@ using Plates.Api.Data;
 
 namespace Plates.Api.Invitations;
 
-/// <summary>The invitee's endpoints: look up an Invitation link and accept it. Both anonymous.</summary>
+/// <summary>
+/// The invitee's endpoints: look up an Invitation link and accept it, both anonymous. The inviter's endpoints share
+/// the <c>/invitations</c> group (<see cref="InviterEndpoints"/>).
+/// </summary>
 public static class InvitationEndpoints
 {
     public const string InvitationNotFound = "Kvietimas nerastas";
@@ -29,9 +32,12 @@ public static class InvitationEndpoints
 
     public static void MapInvitationEndpoints(this IEndpointRouteBuilder app)
     {
-        var invitations = app.MapGroup("/invitations").WithTags("Invitations").AllowAnonymous();
-        invitations.MapGet("/{token}", Lookup);
-        invitations.MapPost("/{token}/accept", Accept);
+        // No auth convention on the group: AllowAnonymous overrides any authorization requirement, so it goes on the
+        // two token endpoints only, and the inviter's endpoints set their own permission.
+        var invitations = app.MapGroup("/invitations").WithTags("Invitations");
+        invitations.MapGet("/{token}", Lookup).AllowAnonymous();
+        invitations.MapPost("/{token}/accept", Accept).AllowAnonymous();
+        invitations.MapInviterEndpoints();
     }
 
     /// <summary>Which Gym and role(s) the link is for and until when it is valid.</summary>

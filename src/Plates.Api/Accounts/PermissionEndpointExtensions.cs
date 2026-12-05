@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace Plates.Api.Accounts;
 
 public static class PermissionEndpointExtensions
@@ -10,7 +12,18 @@ public static class PermissionEndpointExtensions
         where TBuilder : IEndpointConventionBuilder =>
         builder.RequireAuthorization(policy => policy
             .RequireAuthenticatedUser()
-            .RequireAssertion(context => RolePermissions
-                .For(context.User.FindAll(JwtClaims.Role).Select(claim => claim.Value))
-                .Grants(required)));
+            .RequireAssertion(context => GrantedTo(context.User).Grants(required)));
+
+    /// <summary>
+    /// Lets through only signed-in users whose roles grant at least one flag in <paramref name="anyOf"/>:
+    /// no token → 401, none of the flags → 403. The endpoint then checks which of them the request needs.
+    /// </summary>
+    public static TBuilder RequireAnyPermission<TBuilder>(this TBuilder builder, Permission anyOf)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.RequireAuthorization(policy => policy
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context => (GrantedTo(context.User) & anyOf) != Permission.None));
+
+    private static Permission GrantedTo(ClaimsPrincipal user) =>
+        RolePermissions.For(user.FindAll(JwtClaims.Role).Select(claim => claim.Value));
 }

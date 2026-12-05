@@ -134,6 +134,7 @@ public class ProgramTests(PlatesApiFactory factory)
     [
         "unknown exercise", "same exercise twice", "empty exercise list", "no exercise list", "empty name", "name too long",
         "unknown scheme key", "no parameters", "malformed parameters",
+        "missing exercise id", "null exercise id", "too many sets",
     ];
 
     [Theory]
@@ -171,6 +172,15 @@ public class ProgramTests(PlatesApiFactory factory)
             "malformed parameters" => (
                 new { name = "Jėga A", exercises = new[] { Entry(Squat, new { sets = 3, minReps = 5, maxReps = 8, startingWeight = 60m, increment = 5m, failureLimt = 3 }) } },
                 new Error(0, Squat, "Netinkami schemos parametrai")),
+            "missing exercise id" => (
+                new { name = "Jėga A", exercises = new object[] { new { schemeKey = DoubleProgression, parameters = SquatParameters() } } },
+                new Error(0, null, "Pratimo nėra kataloge")),
+            "null exercise id" => (
+                new { name = "Jėga A", exercises = new object[] { new { exerciseId = (Guid?)null, schemeKey = DoubleProgression, parameters = SquatParameters() } } },
+                new Error(0, null, "Pratimo nėra kataloge")),
+            "too many sets" => (
+                new { name = "Jėga A", exercises = new[] { Entry(Squat, new { sets = 11, minReps = 5, maxReps = 8, startingWeight = 60m, increment = 5m }) } },
+                new Error(0, Squat, "Serijų skaičius 11 viršija 10 ribą")),
             _ => throw new ArgumentOutOfRangeException(nameof(invalid), invalid, null),
         };
         var (request, expected) = invalidCase;

@@ -34,8 +34,51 @@ public static class ProgramEndpoints
     private static async Task<Results<Created<ProgramResponse>, ProblemHttpResult>> Create(
         CreateProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine, TimeProvider timeProvider)
     {
-        var errors = new List<RequestError>();
+        // Only gym users hold ManagePrograms, and every gym user has a Gym and a user ID.
+        var tenantId = gymContext.TenantId ?? throw new InvalidOperationException("A caller without a Gym passed the permission check.");
+        var coachId = gymContext.UserId ?? throw new InvalidOperationException("A caller without a user ID passed the permission check.");
+
         var name = request.Name?.Trim() ?? "";
+        var entries = request.Exercises ?? [];
+        var errors = CheckProgram(name, entries);
+
+        var catalogue = await CatalogueNamesAsync(db);
+        var seen = new HashSet<Guid>();
+        var exercises = new List<TrainingProgramExercise>();
+        for (var index = 0; index < entries.Length; index++)
+        {
+            var (exerciseErrors, exercise) = CheckExercise(index, entries[index], catalogue, seen, engine, tenantId);
+            errors.AddRange(exerciseErrors);
+            if (exercise is not null)
+            {
+                exercises.Add(exercise);
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return RequestErrors.Problem(errors);
+        }
+
+        var program = new TrainingProgram
+        {
+            TenantId = tenantId,
+            CoachId = coachId,
+            Name = name,
+            CreatedAt = timeProvider.GetUtcNow(),
+            Exercises = exercises,
+        };
+        db.Programs.Add(program);
+        await db.SaveChangesAsync();
+
+        // No Location header: there is no single-program endpoint to point to.
+        return TypedResults.Created((string?)null, ProgramResponse.From(program, catalogue));
+    }
+
+    /// <summary>The errors of the whole program: its (trimmed) name and an empty exercise list.</summary>
+    private static List<RequestError> CheckProgram(string name, ProgramExerciseRequest?[] entries)
+    {
+        var errors = new List<RequestError>();
         if (name.Length == 0)
         {
             errors.Add(RequestError.OfRequest(NameRequired));
@@ -45,71 +88,58 @@ public static class ProgramEndpoints
             errors.Add(RequestError.OfRequest(NameTooLong));
         }
 
-        var entries = request.Exercises ?? [];
         if (entries.Length == 0)
         {
             errors.Add(RequestError.OfRequest(ExercisesRequired));
         }
 
-        var catalogue = await CatalogueNamesAsync(db);
-        var seen = new HashSet<Guid>();
-        var exercises = new List<TrainingProgramExercise>();
-        for (var index = 0; index < entries.Length; index++)
+        return errors;
+    }
+
+    /// <summary>
+    /// Checks one entry: in the Catalogue and not repeated (<paramref name="seen"/> collects the earlier entries), a
+    /// known scheme, then its parameters. With no errors, returns the program exercise to store; an unknown scheme has
+    /// no parameter check to run.
+    /// </summary>
+    private static (IReadOnlyList<RequestError> Errors, TrainingProgramExercise? Exercise) CheckExercise(
+        int index, ProgramExerciseRequest? entry, IReadOnlyDictionary<Guid, string> catalogue, HashSet<Guid> seen,
+        ProgressionEngine engine, Guid tenantId)
+    {
+        var errors = new List<RequestError>();
+        var exerciseId = entry?.ExerciseId;
+        if (exerciseId is not { } id || !catalogue.ContainsKey(id))
         {
-            var entry = entries[index];
-            var exerciseId = entry?.ExerciseId;
-            if (exerciseId is not { } id || !catalogue.ContainsKey(id))
-            {
-                errors.Add(new RequestError(index, exerciseId, ExerciseNotInCatalogue));
-            }
-            else if (!seen.Add(id))
-            {
-                errors.Add(new RequestError(index, id, ExerciseRepeated));
-            }
+            errors.Add(new RequestError(index, exerciseId, ExerciseNotInCatalogue));
+        }
+        else if (!seen.Add(id))
+        {
+            errors.Add(new RequestError(index, id, ExerciseRepeated));
+        }
 
-            // An unknown scheme has no parameter check to run.
-            if (entry?.SchemeKey is not { } schemeKey || !engine.HasScheme(schemeKey))
-            {
-                errors.Add(new RequestError(index, exerciseId, UnknownScheme));
-                continue;
-            }
+        if (entry?.SchemeKey is not { } schemeKey || !engine.HasScheme(schemeKey))
+        {
+            errors.Add(new RequestError(index, exerciseId, UnknownScheme));
+            return (errors, null);
+        }
 
-            if (!engine.TryCreateParameters(schemeKey, entry.Parameters, out var parameters, out var parameterErrors))
-            {
-                errors.AddRange(parameterErrors.Select(message => new RequestError(index, exerciseId, message)));
-                continue;
-            }
-
-            exercises.Add(new TrainingProgramExercise
-            {
-                Position = index,
-                ExerciseId = entry.ExerciseId,
-                SchemeKey = schemeKey,
-                Parameters = parameters.GetRawText(),
-            });
+        if (!engine.TryCreateParameters(schemeKey, entry.Parameters, out var parameters, out var parameterErrors))
+        {
+            errors.AddRange(parameterErrors.Select(message => new RequestError(index, exerciseId, message)));
         }
 
         if (errors.Count > 0)
         {
-            return RequestErrors.Problem(errors);
+            return (errors, null);
         }
 
-        // Only gym users hold ManagePrograms, and every gym user has a Gym.
-        var tenantId = gymContext.TenantId ?? throw new InvalidOperationException("A caller without a Gym passed the permission check.");
-        var program = new TrainingProgram
+        return ([], new TrainingProgramExercise
         {
             TenantId = tenantId,
-            CoachId = gymContext.UserId ?? throw new InvalidOperationException("A caller without a user ID passed the permission check."),
-            Name = name,
-            CreatedAt = timeProvider.GetUtcNow(),
-            Exercises = exercises,
-        };
-        exercises.ForEach(exercise => exercise.TenantId = tenantId);
-        db.Programs.Add(program);
-        await db.SaveChangesAsync();
-
-        // No Location header: there is no single-program endpoint to point to.
-        return TypedResults.Created((string?)null, ProgramResponse.From(program, catalogue));
+            Position = index,
+            ExerciseId = exerciseId!.Value,
+            SchemeKey = schemeKey,
+            Parameters = parameters.GetRawText(),
+        });
     }
 
     /// <summary>The caller's own programs, newest first; the gym filter and the coach check limit them.</summary>
@@ -134,8 +164,11 @@ public static class ProgramEndpoints
 /// <summary>No Gym or coach field: both come only from the caller's JWT.</summary>
 public sealed record CreateProgramRequest(string? Name, ProgramExerciseRequest?[]? Exercises);
 
-/// <summary>Missing <see cref="Parameters"/> stay an undefined element, which the scheme refuses.</summary>
-public sealed record ProgramExerciseRequest(Guid ExerciseId, string? SchemeKey, JsonElement Parameters);
+/// <summary>
+/// A missing or null <see cref="ExerciseId"/> is reported as not in the Catalogue; missing <see cref="Parameters"/> stay an
+/// undefined element, which the scheme refuses.
+/// </summary>
+public sealed record ProgramExerciseRequest(Guid? ExerciseId, string? SchemeKey, JsonElement Parameters);
 
 public sealed record ProgramResponse(Guid Id, string Name, DateTimeOffset CreatedAt, ProgramExerciseResponse[] Exercises)
 {

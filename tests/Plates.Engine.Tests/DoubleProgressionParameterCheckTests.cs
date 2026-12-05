@@ -37,6 +37,7 @@ public class DoubleProgressionParameterCheckTests
     [InlineData("""{ "sets": 1, "minReps": 1, "maxReps": 1, "startingWeight": 0, "increment": 2.5, "deloadPercentage": 0.01, "failureLimit": 1 }""")]
     [InlineData("""{ "sets": 5, "minReps": 50, "maxReps": 50, "startingWeight": 500, "increment": 10, "deloadPercentage": 0.99, "failureLimit": 3 }""")]
     [InlineData("""{ "SETS": 3, "MinReps": 5, "maxreps": 8, "startingWeight": 62.5, "increment": 5 }""")]
+    [InlineData("""{ "sets": 10, "minReps": 5, "maxReps": 8, "startingWeight": 60, "increment": 5 }""")]
     public void AcceptsEdgeValuesAndAnyNameCase(string json)
     {
         Assert.True(TryCreate(json, out _, out var errors));
@@ -45,6 +46,7 @@ public class DoubleProgressionParameterCheckTests
 
     [Theory]
     [InlineData("""{ "sets": 0, "minReps": 5, "maxReps": 8, "startingWeight": 60, "increment": 5 }""", "Serijų skaičius turi būti bent 1")]
+    [InlineData("""{ "sets": 11, "minReps": 5, "maxReps": 8, "startingWeight": 60, "increment": 5 }""", "Serijų skaičius 11 viršija 10 ribą")]
     [InlineData("""{ "sets": 3, "minReps": 0, "maxReps": 8, "startingWeight": 60, "increment": 5 }""", "Mažiausias pakartojimų skaičius 0 turi būti nuo 1 iki 50")]
     [InlineData("""{ "sets": 3, "minReps": 5, "maxReps": 51, "startingWeight": 60, "increment": 5 }""", "Didžiausias pakartojimų skaičius 51 turi būti nuo 1 iki 50")]
     [InlineData("""{ "sets": 3, "minReps": 9, "maxReps": 8, "startingWeight": 60, "increment": 5 }""", "Mažiausias pakartojimų skaičius 9 negali būti didesnis už didžiausią 8")]
@@ -122,6 +124,13 @@ public class DoubleProgressionParameterCheckTests
     {
         Assert.ThrowsAny<ArgumentException>(() => new DoubleProgressionParameters(
             sets: 3, minReps: 5, maxReps: 8, startingWeight: Weight.FromKg(startingWeightKg), increment: Weight.FromKg(5m)));
+    }
+
+    [Fact]
+    public void ConstructorRejectsMoreSetsThanTheCeiling()
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new DoubleProgressionParameters(
+            sets: 11, minReps: 5, maxReps: 8, startingWeight: Weight.FromKg(60m), increment: Weight.FromKg(5m)));
     }
 
     private static bool TryCreate(string json, out JsonElement parameters, out IReadOnlyList<string> errors) =>

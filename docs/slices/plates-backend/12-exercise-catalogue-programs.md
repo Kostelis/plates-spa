@@ -80,9 +80,13 @@ From the API:
 17. „Pratimas programoje nurodytas kelis kartus“
 18. „Nežinoma progresijos schema“
 
+Added after the review (author, 2026-12-05), from the engine:
+
+19. „Serijų skaičius 11 viršija 10 ribą“ (the numbers from the value and `MaxSets`; text 1 is unchanged)
+
 ### Current state
 
-Green (2026-12-05): `dotnet build` without warnings, `dotnet test` 348/348 (156 engine, 192 API); no test changed. Before implementation it was red, approved by the author: 31 engine tests (`DoubleProgressionParameterCheckTests.cs`) and 31 API tests (`ExerciseCatalogueTests.cs`, `ProgramTests.cs`, the new `OpenApiTests` test, the changed `PermissionTests` rows) fail; every earlier test passes. In place on branch `exercise-catalogue-programs` (uncommitted):
+Green (2026-12-05): `dotnet build` without warnings, `dotnet test` 348/348 (156 engine, 192 API); no test changed. After the review fixes: 354/354 (159 engine, 195 API); the approved additions are listed under "Review (2026-12-05)", no existing row changed. Before implementation it was red, approved by the author: 31 engine tests (`DoubleProgressionParameterCheckTests.cs`) and 31 API tests (`ExerciseCatalogueTests.cs`, `ProgramTests.cs`, the new `OpenApiTests` test, the changed `PermissionTests` rows) fail; every earlier test passes. In place on branch `exercise-catalogue-programs` (uncommitted):
 
 - engine stubs: the new `IProgressionScheme.TryCreateParameters` member, and `ProgressionSchemeBase.TryCreateParameters`, `ProgressionEngine.HasScheme` and `ProgressionEngine.TryCreateParameters`, which throw `NotImplementedException` (`CheckParameters` and the constants do not exist yet);
 - entities `Exercise`, `TrainingProgram`, `TrainingProgramExercise` (the last two `IGymOwned`), `CatalogueExercises`, the `PlatesDbContext` configuration and the migration `AddCatalogueAndPrograms` (seeds the six exercises);
@@ -95,10 +99,20 @@ Do not change any test.
 
 - `CheckParameters` returns the error list: `IReadOnlyList<string> CheckParameters(JsonElement input, out TParameters? parameters)`. Text 12 is a protected constant on `ProgressionSchemeBase` (`MalformedParameters`), since every scheme refuses JSON that does not fit; texts 1–11 stay in `DoubleProgressionScheme`.
 - Numbers in the texts come from the shared constants (`MinSets`, `SetLimits`, `TargetRounding.PlateStepKg`, `MinFailureLimit`); integers are formatted invariant, weights in lt-LT with a plain hyphen for a negative value. Texts 8 („0 kg“) and 10 („0 ir … 1 (0,1 = 10 %)“) are fixed: their bounds are not constants. Text 14 is built from `TrainingProgram.MaxNameLength`.
-- `POST /programs` checks every entry fully: an unknown or repeated exercise still gets its scheme and parameter errors; only an unknown scheme skips the parameter check. A `null` entry in `exercises` gets texts 16 and 18 with `exerciseId` null; a missing `schemeKey` is text 18.
+- `POST /programs` checks every entry fully: an unknown or repeated exercise still gets its scheme and parameter errors; only an unknown scheme skips the parameter check. A `null` entry in `exercises` gets texts 16 and 18 with `exerciseId` null; a missing or null `exerciseId` gets text 16 with `exerciseId` null (`Guid?` in the request); a non-GUID string stays the framework's 400; a missing `schemeKey` is text 18.
 - Catalogue names (for both endpoints' `exerciseName` and the existence check) are read as one dictionary of the whole Catalogue: it is global and a few migration-seeded rows.
 - The ProblemDetails helper is `RequestErrors.Problem(errors)` in `src/Plates.Api/Errors/RequestError.cs`, next to the `RequestError` record (`RequestError.OfRequest(message)` for program-level errors).
-- Review step 4 (`/review-changes`) was not run in this session: that command is not available here.
+
+### Review (2026-12-05)
+
+`/review-changes origin/main` ran on commit `b8f6067`. The author's answers and the fixes:
+
+- **Set ceiling:** `DoubleProgressionParameters.MaxSets = 10`, used by the check (text 19) and the constructor guard. 10 because the approved `WorkoutValidationTests` builds a 10-set program. New tests: engine rows for sets 11 (text 19) and sets 10 (accepted), `ConstructorRejectsMoreSetsThanTheCeiling`; API theory cases "too many sets", "missing exercise id" and "null exercise id".
+- **An unknown or repeated exercise still gets its parameter errors:** kept (above).
+- **`exerciseId` is `Guid?`:** missing and null both give text 16 with `exerciseId` null, instead of a zero GUID or a framework 400.
+- **`Create` split:** `CheckProgram(name, entries)` and `CheckExercise(index, entry, catalogue, seen, engine, tenantId)`, which returns the entry's errors or the program exercise to store; the error order is unchanged. `CheckExercise` takes `tenantId` as well, so it sets `TenantId` in the initializer; the after-the-fact `ForEach` is gone, and `tenantId` and `coachId` are read at the top of `Create`.
+- **Bound constants:** `IncrementAboveKg = 0`, `DeloadPercentageAbove = 0`, `DeloadPercentageBelow = 1` (all exclusive), used by both the check and the constructor guard; the class remark now names every constant source. Text 8 is built from `IncrementAboveKg` (same wording); text 10 stays fixed.
+- **Nits:** the formatter `Kg` is now `FormatKg`; the entity uses the checked ID, not `entry.ExerciseId` again.
 
 ### Remaining steps
 

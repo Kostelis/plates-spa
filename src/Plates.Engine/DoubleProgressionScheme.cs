@@ -39,6 +39,10 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
         {
             errors.Add(Invariant($"Serijų skaičius turi būti bent {DoubleProgressionParameters.MinSets}"));
         }
+        else if (read.Sets > DoubleProgressionParameters.MaxSets)
+        {
+            errors.Add(Invariant($"Serijų skaičius {read.Sets} viršija {DoubleProgressionParameters.MaxSets} ribą"));
+        }
 
         var minRepsInRange = read.MinReps is >= SetLimits.MinReps and <= SetLimits.MaxReps;
         var maxRepsInRange = read.MaxReps is >= SetLimits.MinReps and <= SetLimits.MaxReps;
@@ -57,30 +61,32 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
             errors.Add(Invariant($"Mažiausias pakartojimų skaičius {read.MinReps} negali būti didesnis už didžiausią {read.MaxReps}"));
         }
 
-        var startingWeight = Kg(read.StartingWeight);
+        var startingWeight = FormatKg(read.StartingWeight);
         if (read.StartingWeight < 0)
         {
             errors.Add($"Pradinis svoris {startingWeight} negali būti neigiamas");
         }
         else if (read.StartingWeight > SetLimits.MaxKg)
         {
-            errors.Add($"Pradinis svoris {startingWeight} viršija {Kg(SetLimits.MaxKg)} ribą");
+            errors.Add($"Pradinis svoris {startingWeight} viršija {FormatKg(SetLimits.MaxKg)} ribą");
         }
         else if (read.StartingWeight % SetLimits.WeightStepKg != 0)
         {
-            errors.Add($"Pradinis svoris {startingWeight} turi būti nurodytas {Kg(SetLimits.WeightStepKg)} tikslumu");
+            errors.Add($"Pradinis svoris {startingWeight} turi būti nurodytas {FormatKg(SetLimits.WeightStepKg)} tikslumu");
         }
 
-        if (read.Increment <= 0)
+        if (read.Increment <= DoubleProgressionParameters.IncrementAboveKg)
         {
-            errors.Add("Prieaugis turi būti didesnis už 0 kg");
+            errors.Add($"Prieaugis turi būti didesnis už {FormatKg(DoubleProgressionParameters.IncrementAboveKg)}");
         }
         else if (read.Increment % TargetRounding.PlateStepKg != 0)
         {
-            errors.Add($"Prieaugis turi būti {Kg(TargetRounding.PlateStepKg)} kartotinis");
+            errors.Add($"Prieaugis turi būti {FormatKg(TargetRounding.PlateStepKg)} kartotinis");
         }
 
-        if (read.DeloadPercentage is <= 0 or >= 1)
+        // Text 10 stays fixed: its example („0,1 = 10 %“) is not a limit.
+        if (read.DeloadPercentage <= DoubleProgressionParameters.DeloadPercentageAbove
+            || read.DeloadPercentage >= DoubleProgressionParameters.DeloadPercentageBelow)
         {
             errors.Add("Mažinimo dydis turi būti didesnis už 0 ir mažesnis už 1 (0,1 = 10 %)");
         }
@@ -172,7 +178,7 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
     }
 
     /// <summary>„60,3 kg“; a negative number keeps a plain hyphen („-5 kg“), not the culture's minus sign.</summary>
-    private static string Kg(decimal kg) =>
+    private static string FormatKg(decimal kg) =>
         (kg < 0 ? "-" : "") + Weight.FromKg(Math.Abs(kg)).ToString("G", Lithuanian.Culture);
 
     /// <summary>

@@ -46,11 +46,16 @@ public static class InviterEndpoints
 
         var tenantId = TenantIdOf(gymContext);
 
-        // Disposed without a commit (over the limit, or an exception), it rolls back and releases the Gym row lock.
+        // Disposed without a commit (over the limit, or an exception), it rolls back and releases the Gym row lock a
+        // client Invitation takes below.
         await using var transaction = await db.Database.BeginTransactionAsync();
-        if (role == Roles.Client && await ClientLimitProblemAsync(db, tenantId, timeProvider.GetUtcNow()) is { } limitReached)
+        if (role == Roles.Client)
         {
-            return limitReached;
+            var plan = await LockGymPlanAsync(db, tenantId);
+            if (await ClientLimitProblemAsync(db, tenantId, plan, timeProvider.GetUtcNow()) is { } limitReached)
+            {
+                return limitReached;
+            }
         }
 
         var (invitation, link) = invitationIssuer.Issue(tenantId, [role!], gymContext.UserId);
@@ -63,20 +68,28 @@ public static class InviterEndpoints
     }
 
     /// <summary>
-    /// The limit error when one more client Invitation would take the Gym past its Plan's client limit, else null.
-    /// Runs inside the caller's transaction and first locks the Gym row (<c>FOR UPDATE</c>, held until commit or
-    /// rollback): a concurrent client Invitation for the same Gym waits there, then counts this one's committed insert,
-    /// so two cannot both take the last place. The Plan is read from the locked row, so a concurrent Plan change waits
-    /// too. The count goes through the gym filter only.
+    /// Locks the caller's Gym row (<c>FOR UPDATE</c>, held until the caller's transaction commits or rolls back) and
+    /// returns its Plan. A concurrent client Invitation for the same Gym waits here, then counts this one's committed
+    /// insert, so two cannot both take the last place. The Plan is read from the locked row, so a concurrent Plan change
+    /// waits too.
     /// </summary>
-    private static async Task<ProblemHttpResult?> ClientLimitProblemAsync(PlatesDbContext db, Guid tenantId, DateTimeOffset now)
+    private static async Task<Plan> LockGymPlanAsync(PlatesDbContext db, Guid tenantId)
     {
         // Not composed further (ToListAsync), so EF Core sends the SQL as written instead of wrapping it in a subquery.
         var locked = await db.Gyms
             .FromSql($"""SELECT * FROM "Gyms" WHERE "Id" = {tenantId} FOR UPDATE""")
             .AsNoTracking()
             .ToListAsync();
-        if (locked.Single().Plan.ClientLimit() is not { } limit)
+        return locked.Single().Plan;
+    }
+
+    /// <summary>
+    /// The limit error when one more client Invitation would take the Gym past <paramref name="plan"/>'s client limit,
+    /// else null. The count goes through the gym filter only.
+    /// </summary>
+    private static async Task<ProblemHttpResult?> ClientLimitProblemAsync(PlatesDbContext db, Guid tenantId, Plan plan, DateTimeOffset now)
+    {
+        if (plan.ClientLimit() is not { } limit)
         {
             return null;
         }

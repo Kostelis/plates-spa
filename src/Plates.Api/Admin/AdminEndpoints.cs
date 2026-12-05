@@ -26,7 +26,7 @@ public static class AdminEndpoints
     /// <summary>Every Gym with its Plan and its client count (<see cref="ClientUsage.Total"/>), ordered by name.</summary>
     private static async Task<Ok<AdminGymResponse[]>> ListGyms(PlatesDbContext db, TimeProvider timeProvider)
     {
-        var gyms = await WithClientUsage(db, db.Gyms.OrderBy(g => g.Name), timeProvider.GetUtcNow()).ToListAsync();
+        var gyms = await WithClientUsageAcrossGyms(db, db.Gyms.OrderBy(g => g.Name), timeProvider.GetUtcNow()).ToListAsync();
         return TypedResults.Ok(gyms.Select(g => AdminGymResponse.From(g.Gym, g.ClientUsage.Total)).ToArray());
     }
 
@@ -49,12 +49,12 @@ public static class AdminEndpoints
         gym.Plan = Enum.Parse<Plan>(request.Plan);
         await db.SaveChangesAsync();
 
-        var updated = await WithClientUsage(db, db.Gyms.Where(g => g.Id == id), timeProvider.GetUtcNow()).SingleAsync();
+        var updated = await WithClientUsageAcrossGyms(db, db.Gyms.Where(g => g.Id == id), timeProvider.GetUtcNow()).SingleAsync();
         return TypedResults.Ok(AdminGymResponse.From(updated.Gym, updated.ClientUsage.Total));
     }
 
     /// <summary>Each Gym with its <see cref="ClientUsage"/>, the same count as <c>GET /gym</c> and the client limit check.</summary>
-    private static IQueryable<GymWithClientUsage> WithClientUsage(PlatesDbContext db, IQueryable<Gym> gyms, DateTimeOffset now) =>
+    private static IQueryable<GymWithClientUsage> WithClientUsageAcrossGyms(PlatesDbContext db, IQueryable<Gym> gyms, DateTimeOffset now) =>
         gyms.WithClientUsage(
             db,
             // Gym filter bypass (spec, account decision 6): the administrator has no Gym, so the filter would hide

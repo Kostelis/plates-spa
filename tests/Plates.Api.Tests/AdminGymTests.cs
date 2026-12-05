@@ -142,6 +142,30 @@ public class AdminGymTests(PlatesApiFactory factory)
         Assert.Contains(new AdminGym(gymB.Id, gymB.Name, "Unlimited", null, 3), gyms);
     }
 
+    /// <summary>The same count as the owner's <c>GET /gym</c> and the client limit check: client users plus pending client Invitations.</summary>
+    [Fact]
+    public async Task ListGyms_ClientCountIncludesPendingClientInvitations_AndEqualsGetGym()
+    {
+        using var _ = factory.Clock.Freeze(out var now);
+        var gym = await factory.SeedGymAsync();
+        await factory.AddClientAsync(gym);
+        await factory.SeedInvitationAsync(gym.Id, [Roles.Client], gym.Coach.Id);
+        await factory.SeedInvitationAsync(gym.Id, [Roles.Client], gym.Coach.Id);
+        await factory.SeedInvitationAsync(gym.Id, [Roles.Coach], gym.Owner.Id);
+        await factory.SeedInvitationAsync(gym.Id, [Roles.Client], gym.Coach.Id, i => i.ExpiresAt = now);
+        await factory.SeedInvitationAsync(gym.Id, [Roles.Client], gym.Coach.Id, i => i.Status = InvitationStatus.Revoked);
+        var admin = await factory.CreateClientForAdminAsync();
+        var owner = await factory.CreateClientForAsync(gym.Owner);
+
+        var gyms = await admin.GetFromJsonAsync<AdminGym[]>("/admin/gyms", Ct);
+        var changed = await admin.PutAsJsonAsync($"/admin/gyms/{gym.Id}/plan", new { plan = "UpTo30Clients" }, Ct);
+        var usage = await owner.GetFromJsonAsync<GymClientCount>("/gym", Ct);
+
+        Assert.Contains(new AdminGym(gym.Id, gym.Name, "UpTo5Clients", 5, 4), gyms!);
+        Assert.Equal(new AdminGym(gym.Id, gym.Name, "UpTo30Clients", 30, 4), await changed.Content.ReadFromJsonAsync<AdminGym>(Ct));
+        Assert.Equal(4, usage!.ClientCount);
+    }
+
     // --- PUT /admin/gyms/{id}/plan ---
 
     [Fact]
@@ -268,6 +292,8 @@ public class AdminGymTests(PlatesApiFactory factory)
     }
 
     private sealed record AdminGym(Guid Id, string Name, string Plan, int? ClientLimit, int ClientCount);
+
+    private sealed record GymClientCount(int ClientCount);
 
     private sealed record InvitationLink(Guid Id, string[] Roles, DateTimeOffset ExpiresAt, string Link);
 

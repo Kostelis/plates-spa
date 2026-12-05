@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Plates.Api.Accounts;
 using Plates.Api.Admin;
 using Plates.Api.Data;
+using Plates.Api.Gyms;
 using Plates.Api.Invitations;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -98,5 +99,6 @@ if (app.Environment.IsDevelopment())
 app.MapAccountEndpoints();
 app.MapAdminEndpoints();
 app.MapInvitationEndpoints();
+app.MapGymEndpoints();
 
 app.Run();

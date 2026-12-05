@@ -12,6 +12,7 @@ public static class InvitableRoles
     private static readonly Dictionary<string, Permission> RequiredByRole = new()
     {
         [Roles.Coach] = Permission.InviteCoaches,
+        [Roles.Client] = Permission.InviteClients,
     };
 
     /// <summary>Any one of these flags lets a caller reach <c>POST /invitations</c>: the flags of every invitable role.</summary>

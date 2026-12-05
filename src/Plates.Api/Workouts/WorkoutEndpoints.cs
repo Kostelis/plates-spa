@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -37,15 +38,10 @@ public static class WorkoutEndpoints
         var tenantId = gymContext.TenantId ?? throw new InvalidOperationException("A caller without a Gym passed the permission check.");
         var clientId = gymContext.UserId ?? throw new InvalidOperationException("A caller without a user ID passed the permission check.");
 
-        if (ShapeError(request) is { } shapeError)
+        if (!TryRead(request, out var submitted, out var shapeError))
         {
             return BadRequest(shapeError);
         }
-
-        // ShapeError checked every value below.
-        var workoutId = request.WorkoutId!.Value;
-        var date = request.Date!.Value;
-        var entries = request.Exercises!.Select(e => (ExerciseId: e!.ExerciseId!.Value, Sets: e.Sets ?? [])).ToList();
 
         var activeProgramId = await db.Users
             .Where(u => u.Id == clientId)
@@ -56,8 +52,8 @@ public static class WorkoutEndpoints
             return BadRequest(NoActiveProgram);
         }
 
-        var negativeWeights = entries
-            .SelectMany(e => e.Sets.Select((set, index) => (e.ExerciseId, Number: index + 1, Kg: set!.Weight!.Value)))
+        var negativeWeights = submitted.Exercises
+            .SelectMany(e => e.Sets.Select((set, index) => (e.ExerciseId, Number: index + 1, set.Kg)))
             .Where(set => set.Kg < 0)
             .Select(set => WorkoutValidator.NegativeWeight(set.ExerciseId, set.Number, set.Kg))
             .ToList();
@@ -66,22 +62,22 @@ public static class WorkoutEndpoints
             return RequestErrors.Problem(negativeWeights);
         }
 
-        var program = await db.ProgramExercises
+        var programExercises = await db.ProgramExercises
             .Where(e => e.ProgramId == activeProgramId)
             .OrderBy(e => e.Position)
             .AsNoTracking()
             .ToListAsync();
-        var exerciseIds = program.Select(e => e.ExerciseId).ToList();
+        var exerciseIds = programExercises.Select(e => e.ExerciseId).ToList();
         var states = await db.ExerciseStates
             .Where(s => s.ClientId == clientId && exerciseIds.Contains(s.ExerciseId))
             .ToDictionaryAsync(s => s.ExerciseId);
 
-        var logs = entries
-            .Select(e => ExerciseLog.Of(e.ExerciseId, [.. e.Sets.Select(set => new LoggedSet(Weight.FromKg(set!.Weight!.Value), set.Reps!.Value))]))
+        var logs = submitted.Exercises
+            .Select(e => ExerciseLog.Of(e.ExerciseId, [.. e.Sets.Select(set => new LoggedSet(Weight.FromKg(set.Kg), set.Reps))]))
             .ToList();
         var result = engine.Progress(
-            new WorkoutInput([.. program.Select(AssignmentEndpoints.ToEngine)], date, logs),
-            states.ToDictionary(pair => pair.Key, pair => ToEngine(pair.Value)));
+            new WorkoutInput([.. programExercises.Select(AssignmentEndpoints.ToEngine)], submitted.Date, logs),
+            states.ToDictionary(pair => pair.Key, pair => ToEngineState(pair.Value)));
         if (result.Errors.Count > 0)
         {
             return RequestErrors.Problem(result.Errors);
@@ -91,88 +87,129 @@ public static class WorkoutEndpoints
         {
             TenantId = tenantId,
             ClientId = clientId,
-            ClientWorkoutId = workoutId,
+            ClientWorkoutId = submitted.WorkoutId,
             // The calendar date in the client's own offset, the date the engine checked; not the UTC date.
-            Date = DateOnly.FromDateTime(date.DateTime),
+            Date = DateOnly.FromDateTime(submitted.Date.DateTime),
             SubmittedAt = timeProvider.GetUtcNow(),
+            Exercises = [.. submitted.Exercises.Select((exercise, position) =>
+                ToWorkoutExercise(tenantId, position, exercise, result.Outcomes[exercise.ExerciseId]))],
         };
-        for (var position = 0; position < entries.Count; position++)
-        {
-            var (exerciseId, sets) = entries[position];
-            var outcome = result.Outcomes[exerciseId];
-            workout.Exercises.Add(new WorkoutExercise
-            {
-                TenantId = tenantId,
-                Position = position,
-                ExerciseId = exerciseId,
-                Target = outcome.Target.Kg,
-                Code = outcome.Code,
-                FailureCount = outcome.FailureCount,
-                Record = outcome.Record?.Kg,
-                Sets = [.. sets.Select((set, index) => new WorkoutSet
-                {
-                    TenantId = tenantId,
-                    Number = index + 1,
-                    Weight = set!.Weight!.Value,
-                    Reps = set.Reps!.Value,
-                })],
-            });
+        db.Workouts.Add(workout);
 
+        // Skipped exercises have no outcome, so their states stay as they are.
+        foreach (var (exerciseId, outcome) in result.Outcomes)
+        {
             var state = states[exerciseId];
             state.Target = outcome.Target.Kg;
             state.Record = outcome.Record?.Kg;
             state.SchemeState = outcome.SchemeState.GetRawText();
         }
 
-        db.Workouts.Add(workout);
-
         // One SaveChanges is one transaction: the workout, its outcomes and every state change together or not at all.
         await db.SaveChangesAsync();
 
         // No Location header: there is no single-workout endpoint to point to.
-        return TypedResults.Created((string?)null, WorkoutResponse.From(workoutId, workout));
+        return TypedResults.Created((string?)null, WorkoutResponse.From(workout));
     }
 
-    /// <summary>The first missing value of the request, so a missing weight is never saved as a real 0 kg set; null sets are zero sets.</summary>
-    private static string? ShapeError(SubmitWorkoutRequest request)
+    /// <summary>
+    /// The request in a non-null form, or the text of its first missing value, so a missing weight is never saved as a real
+    /// 0 kg set. Every exercise ID is checked before any set; null sets count as no sets.
+    /// </summary>
+    private static bool TryRead(
+        SubmitWorkoutRequest request,
+        [NotNullWhen(true)] out SubmittedWorkout? submitted,
+        [NotNullWhen(false)] out string? error)
     {
-        if (request.WorkoutId is null || request.WorkoutId == Guid.Empty)
+        submitted = null;
+        error = null;
+
+        if (request.WorkoutId is not { } workoutId || workoutId == Guid.Empty)
         {
-            return WorkoutIdMissing;
+            error = WorkoutIdMissing;
+            return false;
         }
 
-        if (request.Date is null)
+        if (request.Date is not { } date)
         {
-            return DateMissing;
+            error = DateMissing;
+            return false;
         }
 
         if (request.Exercises is null or [])
         {
-            return NoExercises;
+            error = NoExercises;
+            return false;
         }
 
-        if (request.Exercises.Any(e => e?.ExerciseId is null || e.ExerciseId == Guid.Empty))
+        var entries = new List<(Guid ExerciseId, WorkoutSetRequest?[] Sets)>();
+        foreach (var entry in request.Exercises)
         {
-            return ExerciseMissing;
+            if (entry is not { ExerciseId: { } exerciseId } || exerciseId == Guid.Empty)
+            {
+                error = ExerciseMissing;
+                return false;
+            }
+
+            entries.Add((exerciseId, entry.Sets ?? []));
         }
 
-        if (request.Exercises.Any(e => e!.Sets?.Any(s => s?.Weight is null || s.Reps is null) == true))
+        var exercises = new List<SubmittedExercise>();
+        foreach (var (exerciseId, sets) in entries)
         {
-            return SetIncomplete;
+            var checkedSets = new List<(decimal Kg, int Reps)>();
+            foreach (var set in sets)
+            {
+                if (set is not { Weight: { } kg, Reps: { } reps })
+                {
+                    error = SetIncomplete;
+                    return false;
+                }
+
+                checkedSets.Add((kg, reps));
+            }
+
+            exercises.Add(new SubmittedExercise(exerciseId, [.. checkedSets]));
         }
 
-        return null;
+        submitted = new SubmittedWorkout(workoutId, date, [.. exercises]);
+        return true;
     }
 
     private static ProblemHttpResult BadRequest(string detail) =>
         TypedResults.Problem(detail: detail, statusCode: StatusCodes.Status400BadRequest);
 
     /// <summary>The stored state as the engine's input; the scheme state is read from the row as stored.</summary>
-    private static ExerciseState ToEngine(ClientExerciseState state)
+    private static ExerciseState ToEngineState(ClientExerciseState state)
     {
         using var schemeState = JsonDocument.Parse(state.SchemeState);
         return new ExerciseState(state.Record is { } record ? Weight.FromKg(record) : null, schemeState.RootElement.Clone());
     }
+
+    /// <summary>One logged exercise with its sets as sent and the engine's outcome, for storage.</summary>
+    private static WorkoutExercise ToWorkoutExercise(Guid tenantId, int position, SubmittedExercise exercise, ProgressionOutcome outcome) =>
+        new()
+        {
+            TenantId = tenantId,
+            Position = position,
+            ExerciseId = exercise.ExerciseId,
+            Target = outcome.Target.Kg,
+            Code = outcome.Code,
+            FailureCount = outcome.FailureCount,
+            Record = outcome.Record?.Kg,
+            Sets = [.. exercise.Sets.Select((set, index) => new WorkoutSet
+            {
+                TenantId = tenantId,
+                Number = index + 1,
+                Weight = set.Kg,
+                Reps = set.Reps,
+            })],
+        };
+
+    /// <summary>A request that passed the shape check: every value present, sets in the order they were done.</summary>
+    private sealed record SubmittedWorkout(Guid WorkoutId, DateTimeOffset Date, SubmittedExercise[] Exercises);
+
+    private sealed record SubmittedExercise(Guid ExerciseId, (decimal Kg, int Reps)[] Sets);
 }
 
 /// <summary>
@@ -191,8 +228,8 @@ public sealed record WorkoutSetRequest(decimal? Weight, int? Reps);
 public sealed record WorkoutResponse(Guid WorkoutId, WorkoutOutcomeResponse[] Exercises)
 {
     /// <summary>Built from the saved workout; the reason follows from the code.</summary>
-    public static WorkoutResponse From(Guid workoutId, Workout workout) =>
-        new(workoutId, [.. workout.Exercises
+    public static WorkoutResponse From(Workout workout) =>
+        new(workout.ClientWorkoutId, [.. workout.Exercises
             .OrderBy(e => e.Position)
             .Select(e => new WorkoutOutcomeResponse(e.ExerciseId, e.Target, e.Code, DecisionTexts.For(e.Code), e.FailureCount, e.Record))]);
 }

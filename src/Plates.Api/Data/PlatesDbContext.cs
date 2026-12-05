@@ -27,6 +27,11 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
     public DbSet<WorkoutSet> WorkoutSets => Set<WorkoutSet>();
 
+    /// <summary>Every weight and Record column, in kg: <c>numeric(5,1)</c>, one decimal place.</summary>
+    private const int WeightPrecision = 5;
+
+    private const int WeightScale = 1;
+
     /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
     private Guid? CurrentTenantId => gymContext.TenantId;
 
@@ -88,8 +93,8 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
         builder.Entity<ClientExerciseState>(state =>
         {
             state.ToTable("ExerciseStates");
-            state.Property(s => s.Target).HasPrecision(5, 1);
-            state.Property(s => s.Record).HasPrecision(5, 1);
+            state.Property(s => s.Target).HasPrecision(WeightPrecision, WeightScale);
+            state.Property(s => s.Record).HasPrecision(WeightPrecision, WeightScale);
             state.Property(s => s.SchemeState).HasColumnType("jsonb");
             state.HasIndex(s => new { s.ClientId, s.ExerciseId }).IsUnique();
             state.HasOne<Gym>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
@@ -106,8 +111,8 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
         builder.Entity<WorkoutExercise>(exercise =>
         {
-            exercise.Property(e => e.Target).HasPrecision(5, 1);
-            exercise.Property(e => e.Record).HasPrecision(5, 1);
+            exercise.Property(e => e.Target).HasPrecision(WeightPrecision, WeightScale);
+            exercise.Property(e => e.Record).HasPrecision(WeightPrecision, WeightScale);
             exercise.Property(e => e.Code).HasConversion<string>().HasMaxLength(20);
             exercise.HasIndex(e => new { e.WorkoutId, e.Position }).IsUnique();
             exercise.HasOne<Gym>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
@@ -117,7 +122,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
         builder.Entity<WorkoutSet>(set =>
         {
-            set.Property(s => s.Weight).HasPrecision(5, 1);
+            set.Property(s => s.Weight).HasPrecision(WeightPrecision, WeightScale);
             set.HasIndex(s => new { s.WorkoutExerciseId, s.Number }).IsUnique();
             set.HasOne<Gym>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
         });

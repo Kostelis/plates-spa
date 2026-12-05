@@ -11,6 +11,12 @@ public class InvitableRolesTests
         Assert.Equal(Permission.InviteCoaches, InvitableRoles.RequiredPermission("coach"));
     }
 
+    [Fact]
+    public void InvitingAClientNeedsInviteClients()
+    {
+        Assert.Equal(Permission.InviteClients, InvitableRoles.RequiredPermission("client"));
+    }
+
     [Theory]
     [InlineData("owner")]
     [InlineData("platform-admin")]

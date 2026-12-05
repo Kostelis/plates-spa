@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Plates.Api.Accounts;
 using Plates.Api.Data;
+using Plates.Api.Gyms;
 
 namespace Plates.Api.Invitations;
 
@@ -19,12 +20,18 @@ public static class InviterEndpoints
         invitations.MapDelete("/{id:guid}", Revoke).RequirePermission(Permission.InviteCoaches);
     }
 
+    /// <summary>The Plan's client limit is reached; formatted from the Plan's limit.</summary>
+    public static string ClientLimitReached(int limit) =>
+        $"Pasiekta plano klientų riba ({limit}). Norėdami pakviesti daugiau klientų, pakeiskite planą.";
+
     /// <summary>
     /// A new Invitation into the caller's Gym (from the JWT only); the body carries just the role. Order: a role that
-    /// cannot be invited → 400; a role the caller's permissions do not cover → 403; then the insert.
+    /// cannot be invited → 400; a role the caller's permissions do not cover → 403; for a client, the Plan's client
+    /// limit reached → 400; then the insert.
     /// </summary>
-    private static async Task<Results<Created<InvitationLinkResponse>, ValidationProblem, ForbidHttpResult>> Create(
-        CreateInvitationRequest request, GymContext gymContext, PlatesDbContext db, InvitationIssuer invitationIssuer)
+    private static async Task<Results<Created<InvitationLinkResponse>, ValidationProblem, ForbidHttpResult, ProblemHttpResult>> Create(
+        CreateInvitationRequest request, GymContext gymContext, PlatesDbContext db, InvitationIssuer invitationIssuer,
+        TimeProvider timeProvider)
     {
         var role = request.Role;
         if (InvitableRoles.RequiredPermission(role) is not { } required)
@@ -37,12 +44,47 @@ public static class InviterEndpoints
             return TypedResults.Forbid();
         }
 
-        var (invitation, link) = invitationIssuer.Issue(TenantIdOf(gymContext), [role!], gymContext.UserId);
+        var tenantId = TenantIdOf(gymContext);
+
+        // Disposed without a commit (over the limit, or an exception), it rolls back and releases the Gym row lock.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (role == Roles.Client && await ClientLimitProblemAsync(db, tenantId, timeProvider.GetUtcNow()) is { } limitReached)
+        {
+            return limitReached;
+        }
+
+        var (invitation, link) = invitationIssuer.Issue(tenantId, [role!], gymContext.UserId);
         db.Invitations.Add(invitation);
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         // No Location header: there is no single-Invitation endpoint to point to.
         return TypedResults.Created((string?)null, link);
+    }
+
+    /// <summary>
+    /// The limit error when one more client Invitation would take the Gym past its Plan's client limit, else null.
+    /// Runs inside the caller's transaction and first locks the Gym row (<c>FOR UPDATE</c>, held until commit or
+    /// rollback): a concurrent client Invitation for the same Gym waits there, then counts this one's committed insert,
+    /// so two cannot both take the last place. The Plan is read from the locked row, so a concurrent Plan change waits
+    /// too. The count goes through the gym filter only.
+    /// </summary>
+    private static async Task<ProblemHttpResult?> ClientLimitProblemAsync(PlatesDbContext db, Guid tenantId, DateTimeOffset now)
+    {
+        // Not composed further (ToListAsync), so EF Core sends the SQL as written instead of wrapping it in a subquery.
+        var locked = await db.Gyms
+            .FromSql($"""SELECT * FROM "Gyms" WHERE "Id" = {tenantId} FOR UPDATE""")
+            .AsNoTracking()
+            .ToListAsync();
+        if (locked.Single().Plan.ClientLimit() is not { } limit)
+        {
+            return null;
+        }
+
+        var gym = await db.Gyms.Where(g => g.Id == tenantId).WithClientUsage(db, db.Users, db.Invitations, now).SingleAsync();
+        return gym.ClientUsage.Total >= limit
+            ? TypedResults.Problem(detail: ClientLimitReached(limit), statusCode: StatusCodes.Status400BadRequest)
+            : null;
     }
 
     /// <summary>

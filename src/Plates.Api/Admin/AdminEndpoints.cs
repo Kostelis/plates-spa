@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Plates.Api.Accounts;
 using Plates.Api.Data;
+using Plates.Api.Gyms;
 using Plates.Api.Invitations;
 
 namespace Plates.Api.Admin;
@@ -22,16 +23,16 @@ public static class AdminEndpoints
         admin.MapPut("/gyms/{id:guid}/plan", ChangePlan);
     }
 
-    /// <summary>Every Gym with its Plan and its number of client users, ordered by name.</summary>
-    private static async Task<Ok<AdminGymResponse[]>> ListGyms(PlatesDbContext db)
+    /// <summary>Every Gym with its Plan and its client count (<see cref="ClientUsage.Total"/>), ordered by name.</summary>
+    private static async Task<Ok<AdminGymResponse[]>> ListGyms(PlatesDbContext db, TimeProvider timeProvider)
     {
-        var gyms = await WithClientCount(db, db.Gyms.OrderBy(g => g.Name)).ToListAsync();
-        return TypedResults.Ok(gyms.Select(g => AdminGymResponse.From(g.Gym, g.ClientCount)).ToArray());
+        var gyms = await WithClientUsage(db, db.Gyms.OrderBy(g => g.Name), timeProvider.GetUtcNow()).ToListAsync();
+        return TypedResults.Ok(gyms.Select(g => AdminGymResponse.From(g.Gym, g.ClientUsage.Total)).ToArray());
     }
 
     /// <summary>Sets a Gym's Plan by hand (no payments). Existing clients stay even if the new limit is lower.</summary>
     private static async Task<Results<Ok<AdminGymResponse>, ProblemHttpResult, ValidationProblem>> ChangePlan(
-        Guid id, ChangePlanRequest request, PlatesDbContext db)
+        Guid id, ChangePlanRequest request, PlatesDbContext db, TimeProvider timeProvider)
     {
         // Only the exact names; Enum.TryParse alone would also take "1" or "unlimited".
         if (request.Plan is null || !Enum.GetNames<Plan>().Contains(request.Plan))
@@ -48,21 +49,19 @@ public static class AdminEndpoints
         gym.Plan = Enum.Parse<Plan>(request.Plan);
         await db.SaveChangesAsync();
 
-        var updated = await WithClientCount(db, db.Gyms.Where(g => g.Id == id)).SingleAsync();
-        return TypedResults.Ok(AdminGymResponse.From(updated.Gym, updated.ClientCount));
+        var updated = await WithClientUsage(db, db.Gyms.Where(g => g.Id == id), timeProvider.GetUtcNow()).SingleAsync();
+        return TypedResults.Ok(AdminGymResponse.From(updated.Gym, updated.ClientUsage.Total));
     }
 
-    /// <summary>Each Gym with its number of client users.</summary>
-    private static IQueryable<GymWithClientCount> WithClientCount(PlatesDbContext db, IQueryable<Gym> gyms) =>
-        gyms.Select(g => new GymWithClientCount(
-            g,
-            // Gym filter bypass (spec, account decision 6): the administrator has no Gym, so the filter
-            // would hide every user; clients are counted per Gym by TenantId instead.
-            db.Users.IgnoreQueryFilters().Count(u =>
-                u.TenantId == g.Id &&
-                db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Client)))));
-
-    private sealed record GymWithClientCount(Gym Gym, int ClientCount);
+    /// <summary>Each Gym with its <see cref="ClientUsage"/>, the same count as <c>GET /gym</c> and the client limit check.</summary>
+    private static IQueryable<GymWithClientUsage> WithClientUsage(PlatesDbContext db, IQueryable<Gym> gyms, DateTimeOffset now) =>
+        gyms.WithClientUsage(
+            db,
+            // Gym filter bypass (spec, account decision 6): the administrator has no Gym, so the filter would hide
+            // every user and Invitation; both are counted per Gym by TenantId instead.
+            db.Users.IgnoreQueryFilters(),
+            db.Invitations.IgnoreQueryFilters(),
+            now);
 
     /// <summary>Creates a Gym on the 5-client Plan together with its owner Invitation, in one save.</summary>
     private static async Task<Results<Created<CreateGymResponse>, ValidationProblem>> CreateGym(

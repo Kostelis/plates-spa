@@ -18,7 +18,7 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 - Angular pages for the owner (invitations, plan usage), the platform administrator (gyms, plans), accepting an invitation, and program creation and assignment. The backend endpoints and their tests are built; the demo uses seeded data and the OpenAPI document instead.
 - Custom exercises (spec, account decision 5): catalogue exercises only.
 - Moving a client to another coach (spec, account decision 1).
-- Editing a program after creation (`PUT /programs/{id}`, part of spec account decision 4). The data model keeps state per client and exercise, so the rule "changed parameters keep the state" holds once editing is added.
+- Editing a program after creation (`PUT /programs/{id}`, part of spec account decision 4). The data model keeps state per client and exercise, so the rule "changed parameters keep the state" holds once editing is added. When program editing adds an exercise, every client whose active program it is needs a fresh exercise state (starting weight, counter 0, no Record) in the same transaction. Otherwise `GET /me/targets` fails with a 500 for those clients, because `AssignmentEndpoints` expects a state row for every exercise of the active program. The alternative is for `GET /me/targets` to tolerate a missing row; decide in the editing slice.
 
 ## Steps
 

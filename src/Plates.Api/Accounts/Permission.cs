@@ -29,4 +29,7 @@ public enum Permission
 
     /// <summary>See the own current Targets and Records (client).</summary>
     ViewOwnTargets = 128,
+
+    /// <summary>Log an own workout against the own active program (client).</summary>
+    LogWorkouts = 256,
 }

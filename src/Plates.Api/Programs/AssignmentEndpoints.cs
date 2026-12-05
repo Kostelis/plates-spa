@@ -129,7 +129,8 @@ public static class AssignmentEndpoints
             .ToArray());
     }
 
-    private static ProgramExercise ToEngine(TrainingProgramExercise exercise) =>
+    /// <summary>A stored program exercise as the engine's input; the workout endpoint uses it too.</summary>
+    internal static ProgramExercise ToEngine(TrainingProgramExercise exercise) =>
         new(exercise.ExerciseId, exercise.SchemeKey, ProgramResponse.ParseParameters(exercise.Parameters));
 }
 

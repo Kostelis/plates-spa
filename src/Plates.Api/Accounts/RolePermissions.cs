@@ -8,7 +8,7 @@ public static class RolePermissions
         [Roles.PlatformAdmin] = Permission.ManageGyms,
         [Roles.Owner] = Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue,
         [Roles.Coach] = Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms,
-        [Roles.Client] = Permission.ViewCatalogue | Permission.ViewOwnTargets,
+        [Roles.Client] = Permission.ViewCatalogue | Permission.ViewOwnTargets | Permission.LogWorkouts,
     };
 
     /// <summary>The flags of all the given roles combined; an unknown role grants nothing.</summary>

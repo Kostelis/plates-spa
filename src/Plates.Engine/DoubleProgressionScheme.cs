@@ -61,27 +61,27 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
             errors.Add(Invariant($"Mažiausias pakartojimų skaičius {read.MinReps} negali būti didesnis už didžiausią {read.MaxReps}"));
         }
 
-        var startingWeight = FormatKg(read.StartingWeight);
+        var startingWeight = Lithuanian.FormatKg(read.StartingWeight);
         if (read.StartingWeight < 0)
         {
             errors.Add($"Pradinis svoris {startingWeight} negali būti neigiamas");
         }
         else if (read.StartingWeight > SetLimits.MaxKg)
         {
-            errors.Add($"Pradinis svoris {startingWeight} viršija {FormatKg(SetLimits.MaxKg)} ribą");
+            errors.Add($"Pradinis svoris {startingWeight} viršija {Lithuanian.FormatKg(SetLimits.MaxKg)} ribą");
         }
         else if (read.StartingWeight % SetLimits.WeightStepKg != 0)
         {
-            errors.Add($"Pradinis svoris {startingWeight} turi būti nurodytas {FormatKg(SetLimits.WeightStepKg)} tikslumu");
+            errors.Add($"Pradinis svoris {startingWeight} turi būti nurodytas {Lithuanian.FormatKg(SetLimits.WeightStepKg)} tikslumu");
         }
 
         if (read.Increment <= DoubleProgressionParameters.IncrementAboveKg)
         {
-            errors.Add($"Prieaugis turi būti didesnis už {FormatKg(DoubleProgressionParameters.IncrementAboveKg)}");
+            errors.Add($"Prieaugis turi būti didesnis už {Lithuanian.FormatKg(DoubleProgressionParameters.IncrementAboveKg)}");
         }
         else if (read.Increment % TargetRounding.PlateStepKg != 0)
         {
-            errors.Add($"Prieaugis turi būti {FormatKg(TargetRounding.PlateStepKg)} kartotinis");
+            errors.Add($"Prieaugis turi būti {Lithuanian.FormatKg(TargetRounding.PlateStepKg)} kartotinis");
         }
 
         // Text 10 stays fixed: its example („0,1 = 10 %“) is not a limit.
@@ -178,10 +178,6 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
             return null;
         }
     }
-
-    /// <summary>„60,3 kg“; a negative number keeps a plain hyphen („-5 kg“), not the culture's minus sign.</summary>
-    private static string FormatKg(decimal kg) =>
-        (kg < 0 ? "-" : "") + Weight.FromKg(Math.Abs(kg)).ToString("G", Lithuanian.Culture);
 
     /// <summary>
     /// A coach's input as sent. Weights are plain decimals, not <see cref="Weight"/>, so a negative value reaches the

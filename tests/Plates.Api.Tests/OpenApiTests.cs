@@ -44,4 +44,12 @@ public class OpenApiTests(PlatesApiFactory factory)
         Assert.Contains("\"/clients/{clientId}/program\"", document);
         Assert.Contains("\"/me/targets\"", document);
     }
+
+    [Fact]
+    public async Task OpenApiDocument_IncludesTheWorkoutEndpoint()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        Assert.Contains("\"/workouts\"", document);
+    }
 }

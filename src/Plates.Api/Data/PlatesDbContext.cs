@@ -21,6 +21,12 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
     public DbSet<ClientExerciseState> ExerciseStates => Set<ClientExerciseState>();
 
+    public DbSet<Workout> Workouts => Set<Workout>();
+
+    public DbSet<WorkoutExercise> WorkoutExercises => Set<WorkoutExercise>();
+
+    public DbSet<WorkoutSet> WorkoutSets => Set<WorkoutSet>();
+
     /// <summary>The Gym every gym-owned query is filtered by; null matches no gym-owned row.</summary>
     private Guid? CurrentTenantId => gymContext.TenantId;
 
@@ -89,6 +95,31 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             state.HasOne<Gym>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
             state.HasOne<User>().WithMany().HasForeignKey(s => s.ClientId).OnDelete(DeleteBehavior.Restrict);
             state.HasOne<Exercise>().WithMany().HasForeignKey(s => s.ExerciseId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Workout>(workout =>
+        {
+            workout.HasOne<Gym>().WithMany().HasForeignKey(w => w.TenantId).OnDelete(DeleteBehavior.Restrict);
+            workout.HasOne<User>().WithMany().HasForeignKey(w => w.ClientId).OnDelete(DeleteBehavior.Restrict);
+            workout.HasMany(w => w.Exercises).WithOne().HasForeignKey(e => e.WorkoutId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<WorkoutExercise>(exercise =>
+        {
+            exercise.Property(e => e.Target).HasPrecision(5, 1);
+            exercise.Property(e => e.Record).HasPrecision(5, 1);
+            exercise.Property(e => e.Code).HasConversion<string>().HasMaxLength(20);
+            exercise.HasIndex(e => new { e.WorkoutId, e.Position }).IsUnique();
+            exercise.HasOne<Gym>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
+            exercise.HasOne<Exercise>().WithMany().HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
+            exercise.HasMany(e => e.Sets).WithOne().HasForeignKey(s => s.WorkoutExerciseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<WorkoutSet>(set =>
+        {
+            set.Property(s => s.Weight).HasPrecision(5, 1);
+            set.HasIndex(s => new { s.WorkoutExerciseId, s.Number }).IsUnique();
+            set.HasOne<Gym>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<IdentityRole<Guid>>().HasData(Accounts.Roles.Seed);

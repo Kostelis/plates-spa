@@ -79,6 +79,25 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         return await CreateUserAsync(userManager, gym.Id, $"client-{suffix}@plates.test", "Client " + suffix, Roles.Client, gym.Coach.Id);
     }
 
+    /// <summary>Adds one more coach to a seeded Gym.</summary>
+    public async Task<SeededUser> AddCoachAsync(SeededGym gym)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        using var scope = Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        return await CreateUserAsync(userManager, gym.Id, $"coach-{suffix}@plates.test", "Coach " + suffix, Roles.Coach, coachId: null);
+    }
+
+    /// <summary>Gives a seeded user one more role, e.g. the owner the coach role; their next JWT carries it.</summary>
+    public async Task AddRoleAsync(SeededUser seeded, string role)
+    {
+        using var scope = Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var db = scope.ServiceProvider.GetRequiredService<PlatesDbContext>();
+        var user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == seeded.Id);
+        EnsureSucceeded(await userManager.AddToRoleAsync(user, role));
+    }
+
     /// <summary>
     /// Seeds a pending Invitation into a Gym through the real <see cref="InvitationIssuer"/> and returns the link's
     /// token. <paramref name="adjust"/> changes it before saving (e.g. expired, accepted or revoked).

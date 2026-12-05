@@ -9,11 +9,30 @@ namespace Plates.Engine;
 public abstract class ProgressionSchemeBase<TParameters, TState>(RecordCalculator? records) : IProgressionScheme
     where TState : new()
 {
+    /// <summary>The one error for parameter JSON that does not fit the scheme's parameters at all.</summary>
+    protected const string MalformedParameters = "Netinkami schemos parametrai";
+
     private readonly RecordCalculator _records = records ?? new RecordCalculator();
 
     public abstract string Key { get; }
 
     public int PlannedSets(JsonElement parameters) => CountPlannedSets(Read<TParameters>(parameters));
+
+    public bool TryCreateParameters(JsonElement input, out JsonElement parameters, out IReadOnlyList<string> errors)
+    {
+        errors = CheckParameters(input, out var checkedParameters);
+        if (errors.Count > 0)
+        {
+            parameters = default;
+            return false;
+        }
+
+        // Written with the options Read uses, so the stored JSON is what Progress and PlannedSets read back.
+        parameters = JsonSerializer.SerializeToElement(
+            checkedParameters ?? throw new InvalidOperationException($"{GetType().Name} reported no errors but returned no parameters."),
+            JsonSerializerOptions.Web);
+        return true;
+    }
 
     public ProgressionOutcome Progress(JsonElement parameters, ExerciseState state, ExerciseLog log)
     {
@@ -28,6 +47,12 @@ public abstract class ProgressionSchemeBase<TParameters, TState>(RecordCalculato
             _records.Next(state.Record, log.Sets),
             JsonSerializer.SerializeToElement(decision.State, JsonSerializerOptions.Web));
     }
+
+    /// <summary>
+    /// Checks a coach's parameter JSON and returns every problem in Lithuanian, in parameter order. With no errors,
+    /// <paramref name="parameters"/> holds the typed parameters, defaults filled in.
+    /// </summary>
+    protected abstract IReadOnlyList<string> CheckParameters(JsonElement input, out TParameters? parameters);
 
     protected abstract int CountPlannedSets(TParameters parameters);
 

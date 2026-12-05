@@ -17,4 +17,10 @@ public enum Permission
 
     /// <summary>See the own Gym's Plan and client count (owner).</summary>
     ViewPlanUsage = 8,
+
+    /// <summary>Create programs and see the own ones (coach).</summary>
+    ManagePrograms = 16,
+
+    /// <summary>List the Catalogue exercises (every Gym user; not the platform administrator, who has no Gym).</summary>
+    ViewCatalogue = 32,
 }

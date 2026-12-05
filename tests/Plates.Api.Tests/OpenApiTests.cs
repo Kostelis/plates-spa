@@ -26,4 +26,13 @@ public class OpenApiTests(PlatesApiFactory factory)
         Assert.Contains("\"/me\"", document);
         Assert.Contains("\"bearer\"", document);
     }
+
+    [Fact]
+    public async Task OpenApiDocument_IncludesCatalogueAndProgramEndpoints()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        Assert.Contains("\"/exercises\"", document);
+        Assert.Contains("\"/programs\"", document);
+    }
 }

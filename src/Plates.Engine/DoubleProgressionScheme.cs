@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using static System.FormattableString;
 
 namespace Plates.Engine;
 
@@ -11,7 +14,91 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
     /// <summary>Every set planned was done and each reached the minimum reps.</summary>
     private const SetEvaluation Passed = SetEvaluation.AllSetsDone | SetEvaluation.MinReached;
 
+    /// <summary>
+    /// Reads a coach's input strictly: numbers only as JSON numbers, no unknown properties (a typo is not a silently
+    /// stored default), property names in any case.
+    /// </summary>
+    private static readonly JsonSerializerOptions StrictInput = new(JsonSerializerDefaults.Web)
+    {
+        NumberHandling = JsonNumberHandling.Strict,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
     public override string Key => SchemeKey;
+
+    protected override IReadOnlyList<string> CheckParameters(JsonElement input, out DoubleProgressionParameters? parameters)
+    {
+        parameters = null;
+        if (ReadInput(input) is not { } read)
+        {
+            return [MalformedParameters];
+        }
+
+        var errors = new List<string>();
+        if (read.Sets < DoubleProgressionParameters.MinSets)
+        {
+            errors.Add(Invariant($"Serijų skaičius turi būti bent {DoubleProgressionParameters.MinSets}"));
+        }
+
+        var minRepsInRange = read.MinReps is >= SetLimits.MinReps and <= SetLimits.MaxReps;
+        var maxRepsInRange = read.MaxReps is >= SetLimits.MinReps and <= SetLimits.MaxReps;
+        if (!minRepsInRange)
+        {
+            errors.Add(Invariant($"Mažiausias pakartojimų skaičius {read.MinReps} turi būti nuo {SetLimits.MinReps} iki {SetLimits.MaxReps}"));
+        }
+
+        if (!maxRepsInRange)
+        {
+            errors.Add(Invariant($"Didžiausias pakartojimų skaičius {read.MaxReps} turi būti nuo {SetLimits.MinReps} iki {SetLimits.MaxReps}"));
+        }
+
+        if (minRepsInRange && maxRepsInRange && read.MinReps > read.MaxReps)
+        {
+            errors.Add(Invariant($"Mažiausias pakartojimų skaičius {read.MinReps} negali būti didesnis už didžiausią {read.MaxReps}"));
+        }
+
+        var startingWeight = Kg(read.StartingWeight);
+        if (read.StartingWeight < 0)
+        {
+            errors.Add($"Pradinis svoris {startingWeight} negali būti neigiamas");
+        }
+        else if (read.StartingWeight > SetLimits.MaxKg)
+        {
+            errors.Add($"Pradinis svoris {startingWeight} viršija {Kg(SetLimits.MaxKg)} ribą");
+        }
+        else if (read.StartingWeight % SetLimits.WeightStepKg != 0)
+        {
+            errors.Add($"Pradinis svoris {startingWeight} turi būti nurodytas {Kg(SetLimits.WeightStepKg)} tikslumu");
+        }
+
+        if (read.Increment <= 0)
+        {
+            errors.Add("Prieaugis turi būti didesnis už 0 kg");
+        }
+        else if (read.Increment % TargetRounding.PlateStepKg != 0)
+        {
+            errors.Add($"Prieaugis turi būti {Kg(TargetRounding.PlateStepKg)} kartotinis");
+        }
+
+        if (read.DeloadPercentage is <= 0 or >= 1)
+        {
+            errors.Add("Mažinimo dydis turi būti didesnis už 0 ir mažesnis už 1 (0,1 = 10 %)");
+        }
+
+        if (read.FailureLimit < DoubleProgressionParameters.MinFailureLimit)
+        {
+            errors.Add(Invariant($"Nesėkmių riba turi būti bent {DoubleProgressionParameters.MinFailureLimit}"));
+        }
+
+        if (errors.Count == 0)
+        {
+            parameters = new DoubleProgressionParameters(
+                read.Sets, read.MinReps, read.MaxReps, Weight.FromKg(read.StartingWeight), Weight.FromKg(read.Increment),
+                read.DeloadPercentage, read.FailureLimit);
+        }
+
+        return errors;
+    }
 
     protected override int CountPlannedSets(DoubleProgressionParameters parameters) => parameters.Sets;
 
@@ -65,4 +152,47 @@ public sealed class DoubleProgressionScheme(RecordCalculator? records = null)
 
     private static SchemeDecision<DoubleProgressionState> Decided(Weight target, DecisionCode code, int failureCount) =>
         new(target, code, new DoubleProgressionState { FailureCount = failureCount });
+
+    /// <summary>Null when the input is not a JSON object, misses a required field, has a wrong type or an unknown property.</summary>
+    private static ParameterInput? ReadInput(JsonElement input)
+    {
+        if (input.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        try
+        {
+            return input.Deserialize<ParameterInput>(StrictInput);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>„60,3 kg“; a negative number keeps a plain hyphen („-5 kg“), not the culture's minus sign.</summary>
+    private static string Kg(decimal kg) =>
+        (kg < 0 ? "-" : "") + Weight.FromKg(Math.Abs(kg)).ToString("G", Lithuanian.Culture);
+
+    /// <summary>
+    /// A coach's input as sent. Weights are plain decimals, not <see cref="Weight"/>, so a negative value reaches the
+    /// check instead of failing the read.
+    /// </summary>
+    private sealed record ParameterInput
+    {
+        public required int Sets { get; init; }
+
+        public required int MinReps { get; init; }
+
+        public required int MaxReps { get; init; }
+
+        public required decimal StartingWeight { get; init; }
+
+        public required decimal Increment { get; init; }
+
+        public decimal DeloadPercentage { get; init; } = DoubleProgressionParameters.DefaultDeloadPercentage;
+
+        public int FailureLimit { get; init; } = DoubleProgressionParameters.DefaultFailureLimit;
+    }
 }

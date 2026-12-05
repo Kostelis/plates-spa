@@ -9,5 +9,11 @@ public interface IProgressionScheme
 
     int PlannedSets(JsonElement parameters);
 
+    /// <summary>
+    /// Checks a coach's parameter JSON for program creation. Valid: <paramref name="parameters"/> is the JSON to store,
+    /// defaults filled in. Invalid: <paramref name="errors"/> lists every problem in Lithuanian.
+    /// </summary>
+    bool TryCreateParameters(JsonElement input, out JsonElement parameters, out IReadOnlyList<string> errors);
+
     ProgressionOutcome Progress(JsonElement parameters, ExerciseState state, ExerciseLog log);
 }

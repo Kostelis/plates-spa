@@ -1,21 +1,36 @@
 namespace Plates.Engine;
 
 /// <summary>A coach's settings for one exercise under double progression.</summary>
+/// <remarks>
+/// The constructor's guards are a last safety net; program creation checks a coach's input against the same constants
+/// first, with Lithuanian errors (<see cref="DoubleProgressionScheme"/>).
+/// </remarks>
 public sealed class DoubleProgressionParameters
 {
+    public const int MinSets = 1;
+    public const int MinFailureLimit = 1;
+    public const decimal DefaultDeloadPercentage = 0.10m;
+    public const int DefaultFailureLimit = 2;
+
     public DoubleProgressionParameters(
         int sets,
         int minReps,
         int maxReps,
         Weight startingWeight,
         Weight increment,
-        decimal deloadPercentage = 0.10m,
-        int failureLimit = 2)
+        decimal deloadPercentage = DefaultDeloadPercentage,
+        int failureLimit = DefaultFailureLimit)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(sets, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(sets, MinSets);
         ArgumentOutOfRangeException.ThrowIfLessThan(minReps, SetLimits.MinReps);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(minReps, maxReps);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(maxReps, SetLimits.MaxReps);
+        if (startingWeight > SetLimits.MaxWeight || startingWeight.Kg % SetLimits.WeightStepKg != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startingWeight), startingWeight,
+                $"Starting weight must be at most {SetLimits.MaxKg} kg, in {SetLimits.WeightStepKg} kg steps.");
+        }
+
         if (increment.Kg <= 0 || increment.Kg % TargetRounding.PlateStepKg != 0)
         {
             throw new ArgumentOutOfRangeException(nameof(increment), increment, $"Increment must be a positive multiple of {TargetRounding.PlateStepKg} kg.");
@@ -23,7 +38,7 @@ public sealed class DoubleProgressionParameters
 
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(deloadPercentage, 0m);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(deloadPercentage, 1m);
-        ArgumentOutOfRangeException.ThrowIfLessThan(failureLimit, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(failureLimit, MinFailureLimit);
 
         Sets = sets;
         MinReps = minReps;

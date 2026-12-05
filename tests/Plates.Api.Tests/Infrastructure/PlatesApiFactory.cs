@@ -29,6 +29,9 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// <summary>The API's <see cref="TimeProvider"/>: the real time unless a test freezes it.</summary>
     public TestClock Clock { get; } = new();
 
+    /// <summary>Holds the API's matching database commands while a parallel test has it armed.</summary>
+    public CommandGate Gate { get; } = new();
+
     public async ValueTask InitializeAsync() => await _postgres.StartAsync();
 
     public override async ValueTask DisposeAsync()
@@ -44,7 +47,11 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
         builder.UseSetting("PlatformAdmin:Email", AdminEmail);
         builder.UseSetting("PlatformAdmin:Password", AdminPassword);
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            services.ConfigureDbContext<PlatesDbContext>(options => options.AddInterceptors(Gate));
+        });
     }
 
     /// <summary>A database context that sees the data as the given gym context would.</summary>

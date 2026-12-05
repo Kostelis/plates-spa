@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Plates.Api.Accounts;
 using Plates.Api.Data;
 using Plates.Engine;
@@ -13,10 +14,14 @@ public static class AssignmentEndpoints
     public const string ProgramRequired = "Pasirinkite programą";
     public const string ClientNotFound = "Klientas nerastas";
     public const string ProgramNotFound = "Programa nerasta";
+    public const string ProgramChanged = "Kliento programa ką tik pakeista. Bandykite dar kartą.";
 
     public static void MapAssignmentEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPut("/clients/{clientId:guid}/program", Assign).WithTags("Programs").RequirePermission(Permission.AssignPrograms);
+        app.MapPut("/clients/{clientId:guid}/program", Assign)
+            .WithTags("Programs")
+            .RequirePermission(Permission.AssignPrograms)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         app.MapGet("/me/targets", Targets).WithTags("Programs").RequirePermission(Permission.ViewOwnTargets);
     }
 
@@ -24,6 +29,7 @@ public static class AssignmentEndpoints
     /// Makes the program the client's one active program. Every exercise of it starts again: Target = starting weight,
     /// fresh scheme state; an existing Record stays. Rows of exercises not in the program are left as they are. A foreign
     /// client or program (another Gym, another coach) gets exactly the response of a missing one; the client is checked first.
+    /// When a concurrent assignment or workout wrote the same states first, nothing is saved and the answer is 409.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> Assign(
         Guid clientId, AssignProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine)
@@ -79,7 +85,24 @@ public static class AssignmentEndpoints
         client.ActiveProgramId = program.Id;
 
         // One SaveChanges is one transaction: the active program and every state change together or not at all.
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (Exception e) when (e is DbUpdateConcurrencyException
+                                      or DbUpdateException
+                                      {
+                                          InnerException: PostgresException
+                                          {
+                                              SqlState: PostgresErrorCodes.UniqueViolation,
+                                              ConstraintName: ClientExerciseState.ClientExerciseIndex,
+                                          },
+                                      })
+        {
+            // A concurrent assignment or workout wrote one of these states first: it inserted a row this request also
+            // inserts (the unique index), or changed a row this request updates (the xmin token). Nothing was saved.
+            return TypedResults.Problem(detail: ProgramChanged, statusCode: StatusCodes.Status409Conflict);
+        }
 
         return TypedResults.NoContent();
     }

@@ -209,6 +209,12 @@ namespace Plates.Api.Data.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ExerciseId");
@@ -216,7 +222,8 @@ namespace Plates.Api.Data.Migrations
                     b.HasIndex("TenantId");
 
                     b.HasIndex("ClientId", "ExerciseId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_ExerciseStates_ClientId_ExerciseId");
 
                     b.ToTable("ExerciseStates", (string)null);
                 });
@@ -516,9 +523,11 @@ namespace Plates.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClientId");
-
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("ClientId", "ClientWorkoutId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Workouts_ClientId_ClientWorkoutId");
 
                     b.ToTable("Workouts");
                 });

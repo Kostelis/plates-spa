@@ -8,6 +8,9 @@ namespace Plates.Api.Data;
 /// <remarks>Not named <c>ExerciseState</c>, which is the engine's input type built from it.</remarks>
 public class ClientExerciseState : IGymOwned
 {
+    /// <summary>The unique (client, exercise) index; a unique violation on it is caught by name.</summary>
+    public const string ClientExerciseIndex = "IX_ExerciseStates_ClientId_ExerciseId";
+
     public Guid Id { get; set; }
 
     public Guid TenantId { get; set; }
@@ -24,4 +27,10 @@ public class ClientExerciseState : IGymOwned
 
     /// <summary>The scheme's state JSON, as the engine wrote it.</summary>
     public required string SchemeState { get; set; }
+
+    /// <summary>
+    /// The concurrency token: PostgreSQL's system column <c>xmin</c>, changed by every write of the row (no real column).
+    /// An update whose row changed since it was read updates nothing, so two writers cannot both progress one state.
+    /// </summary>
+    public uint Version { get; set; }
 }

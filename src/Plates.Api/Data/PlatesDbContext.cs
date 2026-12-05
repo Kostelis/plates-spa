@@ -96,7 +96,8 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             state.Property(s => s.Target).HasPrecision(WeightPrecision, WeightScale);
             state.Property(s => s.Record).HasPrecision(WeightPrecision, WeightScale);
             state.Property(s => s.SchemeState).HasColumnType("jsonb");
-            state.HasIndex(s => new { s.ClientId, s.ExerciseId }).IsUnique();
+            state.Property(s => s.Version).IsRowVersion();
+            state.HasIndex(s => new { s.ClientId, s.ExerciseId }).IsUnique().HasDatabaseName(ClientExerciseState.ClientExerciseIndex);
             state.HasOne<Gym>().WithMany().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Restrict);
             state.HasOne<User>().WithMany().HasForeignKey(s => s.ClientId).OnDelete(DeleteBehavior.Restrict);
             state.HasOne<Exercise>().WithMany().HasForeignKey(s => s.ExerciseId).OnDelete(DeleteBehavior.Restrict);
@@ -104,6 +105,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
 
         builder.Entity<Workout>(workout =>
         {
+            workout.HasIndex(w => new { w.ClientId, w.ClientWorkoutId }).IsUnique().HasDatabaseName(Workout.ClientWorkoutIdIndex);
             workout.HasOne<Gym>().WithMany().HasForeignKey(w => w.TenantId).OnDelete(DeleteBehavior.Restrict);
             workout.HasOne<User>().WithMany().HasForeignKey(w => w.ClientId).OnDelete(DeleteBehavior.Restrict);
             workout.HasMany(w => w.Exercises).WithOne().HasForeignKey(e => e.WorkoutId).OnDelete(DeleteBehavior.Cascade);

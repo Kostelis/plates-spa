@@ -6,13 +6,16 @@ namespace Plates.Api.Data;
 /// </summary>
 public class Workout : IGymOwned
 {
+    /// <summary>The unique (client, workout ID) index, the idempotency key; a unique violation on it is caught by name.</summary>
+    public const string ClientWorkoutIdIndex = "IX_Workouts_ClientId_ClientWorkoutId";
+
     public Guid Id { get; set; }
 
     public Guid TenantId { get; set; }
 
     public Guid ClientId { get; set; }
 
-    /// <summary>The ID the client generated for this workout (the idempotency key; slice 15 makes it unique per client).</summary>
+    /// <summary>The ID the client generated for this workout: the idempotency key, unique per client.</summary>
     public Guid ClientWorkoutId { get; set; }
 
     /// <summary>The workout's calendar date in the client's own offset, the date the engine checked.</summary>

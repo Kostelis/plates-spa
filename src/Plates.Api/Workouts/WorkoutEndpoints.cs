@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Plates.Api.Accounts;
 using Plates.Api.Data;
 using Plates.Api.Errors;
@@ -19,24 +20,42 @@ public static class WorkoutEndpoints
     public const string ExerciseMissing = "Nenurodytas pratimas";
     public const string SetIncomplete = "Serijoje nenurodytas svoris arba pakartojimų skaičius";
     public const string NoActiveProgram = "Jums nepriskirta programa";
+    public const string ConcurrentWorkout = "Tuo pačiu metu išsaugota kita treniruotė. Pateikite treniruotę dar kartą.";
 
     public static void MapWorkoutEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/workouts", Submit).WithTags("Workouts").RequirePermission(Permission.LogWorkouts);
+        app.MapPost("/workouts", Submit)
+            .WithTags("Workouts")
+            .RequirePermission(Permission.LogWorkouts)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     /// <summary>
-    /// Checks in this order and answers at the first failing step, saving nothing: the request shape (one <c>detail</c>),
-    /// an active program, negative weights (only those errors, decision A), then the engine (rule 1, every error). A valid
-    /// workout is saved with its outcomes and the updated states in one transaction. Only the caller's active program and
-    /// own states are read, so an exercise of another program counts as not in the program.
+    /// Checks in this order and answers at the first failing step, saving nothing: the workout ID; the replay (a workout ID
+    /// the caller already saved returns that saved result with 200, whatever the rest of the body); the rest of the request
+    /// shape (one <c>detail</c>); an active program; negative weights (only those errors, decision A); then the engine
+    /// (rule 1, every error). A valid workout is saved with its outcomes and the updated states in one transaction (201).
+    /// Only the caller's active program and own states are read, so an exercise of another program counts as not in the
+    /// program.
     /// </summary>
-    private static async Task<Results<Created<WorkoutResponse>, ProblemHttpResult>> Submit(
+    private static async Task<Results<Ok<WorkoutResponse>, Created<WorkoutResponse>, ProblemHttpResult>> Submit(
         SubmitWorkoutRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine, TimeProvider timeProvider)
     {
         // Only clients hold LogWorkouts, and every client has a Gym and a user ID.
         var tenantId = gymContext.TenantId ?? throw new InvalidOperationException("A caller without a Gym passed the permission check.");
         var clientId = gymContext.UserId ?? throw new InvalidOperationException("A caller without a user ID passed the permission check.");
+
+        if (request.WorkoutId is not { } workoutId || workoutId == Guid.Empty)
+        {
+            return BadRequest(WorkoutIdMissing);
+        }
+
+        // A resubmit returns the saved result without running the engine, even if the body or the program changed since.
+        if (await FindSavedAsync(db, clientId, workoutId) is { } saved)
+        {
+            return TypedResults.Ok(WorkoutResponse.From(saved));
+        }
 
         if (!TryRead(request, out var submitted, out var shapeError))
         {
@@ -94,7 +113,31 @@ public static class WorkoutEndpoints
             Exercises = [.. submitted.Exercises.Select((exercise, position) =>
                 ToWorkoutExercise(tenantId, position, exercise, result.Outcomes[exercise.ExerciseId]))],
         };
+
+        // The workout, its outcomes and every state change are saved together or not at all. The workout row goes first,
+        // in its own SaveChanges: a concurrent request with the same workout ID waits on the unique index and fails there
+        // before it touches any state, so it always gets the saved result, never the state's 409 (guard order, option 1).
+        // Disposed without a commit, the transaction rolls back.
+        await using var transaction = await db.Database.BeginTransactionAsync();
         db.Workouts.Add(workout);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException
+                                          {
+                                              SqlState: PostgresErrorCodes.UniqueViolation,
+                                              ConstraintName: Workout.ClientWorkoutIdIndex,
+                                          })
+        {
+            // The same workout was saved by a concurrent request, which has committed. PostgreSQL has aborted this
+            // transaction, so roll back first, then read the winner's workout.
+            await transaction.RollbackAsync();
+            db.ChangeTracker.Clear();
+            var winner = await FindSavedAsync(db, clientId, workoutId)
+                ?? throw new InvalidOperationException("The unique workout index was violated, but no saved workout was found.");
+            return TypedResults.Ok(WorkoutResponse.From(winner));
+        }
 
         // Skipped exercises have no outcome, so their states stay as they are.
         foreach (var (exerciseId, outcome) in result.Outcomes)
@@ -105,12 +148,33 @@ public static class WorkoutEndpoints
             state.SchemeState = outcome.SchemeState.GetRawText();
         }
 
-        // One SaveChanges is one transaction: the workout, its outcomes and every state change together or not at all.
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // A state changed since it was read (its xmin token): another workout or an assignment committed first. The
+            // whole workout is rolled back, so its ID stays free for a resubmit against the new state.
+            await transaction.RollbackAsync();
+            return TypedResults.Problem(detail: ConcurrentWorkout, statusCode: StatusCodes.Status409Conflict);
+        }
+
+        await transaction.CommitAsync();
 
         // No Location header: there is no single-workout endpoint to point to.
         return TypedResults.Created((string?)null, WorkoutResponse.From(workout));
     }
+
+    /// <summary>
+    /// The caller's saved workout with this client-generated ID, with its outcomes; null when there is none. Filtered by
+    /// the caller's user ID and the gym filter, so another client's or Gym's workout with the same ID is never found.
+    /// </summary>
+    private static Task<Workout?> FindSavedAsync(PlatesDbContext db, Guid clientId, Guid workoutId) =>
+        db.Workouts
+            .Include(w => w.Exercises.OrderBy(e => e.Position))
+            .AsNoTracking()
+            .SingleOrDefaultAsync(w => w.ClientId == clientId && w.ClientWorkoutId == workoutId);
 
     /// <summary>
     /// The request in a non-null form, or the text of its first missing value, so a missing weight is never saved as a real

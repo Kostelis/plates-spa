@@ -31,6 +31,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 // One registration line per Progression scheme (design document section 4). The engine gets the DI clock, so a
 // replaced TimeProvider (tests) applies to the workout date check too.
 builder.Services.AddSingleton<IProgressionScheme, DoubleProgressionScheme>();
+builder.Services.AddSingleton<IProgressionScheme, TopSetBackOffScheme>();
 builder.Services.AddSingleton(services => new ProgressionEngine(
     services.GetRequiredService<IEnumerable<IProgressionScheme>>(), services.GetRequiredService<TimeProvider>()));
 

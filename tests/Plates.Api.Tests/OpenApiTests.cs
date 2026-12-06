@@ -63,4 +63,24 @@ public class OpenApiTests(PlatesApiFactory factory)
         var responses = json.RootElement.GetProperty("paths").GetProperty("/workouts").GetProperty("post").GetProperty("responses");
         Assert.Equal(["200", "201", "400", "409"], responses.EnumerateObject().Select(r => r.Name).Order());
     }
+
+    [Fact]
+    public async Task OpenApiDocument_ListsTheClientListResponses_200()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(document);
+        var responses = json.RootElement.GetProperty("paths").GetProperty("/clients").GetProperty("get").GetProperty("responses");
+        Assert.Equal(["200"], responses.EnumerateObject().Select(r => r.Name).Order());
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ListsTheClientDecisionsResponses_200_404()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(document);
+        var responses = json.RootElement.GetProperty("paths").GetProperty("/clients/{clientId}/decisions").GetProperty("get").GetProperty("responses");
+        Assert.Equal(["200", "404"], responses.EnumerateObject().Select(r => r.Name).Order());
+    }
 }

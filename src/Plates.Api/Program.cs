@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Plates.Api.Accounts;
 using Plates.Api.Admin;
 using Plates.Api.Catalogue;
+using Plates.Api.Clients;
 using Plates.Api.Data;
 using Plates.Api.Gyms;
 using Plates.Api.Invitations;
@@ -114,5 +115,6 @@ app.MapCatalogueEndpoints();
 app.MapProgramEndpoints();
 app.MapAssignmentEndpoints();
 app.MapWorkoutEndpoints();
+app.MapClientEndpoints();
 
 app.Run();

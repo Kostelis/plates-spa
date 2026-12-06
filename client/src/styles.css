@@ -7,7 +7,8 @@
   --header-bg: #1d232a;
   --header-fg: #ffffff;
   --border: #d5dbe1;
-  /* Decision colours, shared by the workout result and the coach's pages. */
+  /* Decision colours, shared by the decision badges and the coach's highlights: amber (--warning-bg) for Failure and
+     Deload and a Stuck count above zero; --limit-bg for RIBA and a Limit row. */
   --neutral-bg: #eef4fb;
   --increase-bg: #e3f3e6;
   --limit-bg: #fdecea;

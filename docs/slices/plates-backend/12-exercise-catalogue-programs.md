@@ -6,7 +6,7 @@ This is the step 4 tracer: the first gym-owned entity after users, the first sch
 
 **Blocked by:** None (can start immediately).
 
-**Status:** done (branch `exercise-catalogue-programs`, not merged)
+**Status:** done (merged)
 
 **Branch:** before any change, create `exercise-catalogue-programs` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

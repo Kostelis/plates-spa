@@ -8,7 +8,7 @@ SaaS for gyms and personal coaches. A coach assigns strength training programs t
 
 A presentable prototype by the **lean path**: read `docs/roadmap.md` first. It lists what is in scope, what is deferred, each step's status and the decision log; keep it up to date when a step or slice changes status.
 
-**Now:** step 4 (programs and workouts API), slices 12–16 in `docs/slices/plates-backend/`. Steps 1–3 are done; steps 1–2 cover every homework feature; `csharp-homework.md` (repo root, gitignored) lists them with their places. The full backend spec is `docs/specs/2026-10-26-plates-backend.md`; deferred items are marked there.
+**Now:** step 5 (demonstration: demo data seeded at startup in Development with the section 7 scenario, through the same path as `Section7ScenarioTests`; the second progression scheme on its own branch). Steps 1–4 are done; steps 1–2 cover every homework feature; `csharp-homework.md` (repo root, gitignored) lists them with their places. The full backend spec is `docs/specs/2026-10-26-plates-backend.md`; deferred items are marked there. Step 5's slices are 17–18 in `docs/slices/plates-backend/`: 17 (demo data) next, then 18 (second scheme, branch never merged).
 
 ## Solution layout
 

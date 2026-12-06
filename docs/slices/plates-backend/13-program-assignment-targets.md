@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Exercise catalogue and program creation).
 
-**Status:** done (branch `program-assignment-targets`, not merged)
+**Status:** done (merged)
 
 **Branch:** before any change, create `program-assignment-targets` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

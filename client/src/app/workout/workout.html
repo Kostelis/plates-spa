@@ -32,6 +32,13 @@
   @if (targets.length === 0) {
     <p class="notice">Jums nepriskirta programa</p>
   } @else {
+    @if (formErrors().length > 0) {
+      <ul class="errors form-errors" role="alert">
+        @for (error of formErrors(); track $index) {
+          <li>{{ error.message }}</li>
+        }
+      </ul>
+    }
     <form (submit)="submit($event)" novalidate>
       @for (entry of entries(); track entry.target.exerciseId; let e = $index) {
         <article class="exercise">
@@ -45,48 +52,90 @@
               Rekordo dar nėra
             }
           </p>
-          <table class="sets">
-            <thead>
-              <tr>
-                <th scope="col">Serija</th>
-                <th scope="col">Svoris, kg</th>
-                <th scope="col">Pakartojimai</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of entry.rows; track $index; let s = $index) {
+          <label class="skip">
+            <input type="checkbox" [checked]="entry.skipped" [disabled]="saving()" (change)="onSkipChange(e, $event)" />
+            Praleisti pratimą
+          </label>
+          @if (!entry.skipped) {
+            <table class="sets">
+              <thead>
                 <tr>
-                  <th scope="row">{{ s + 1 }} serija</th>
-                  <td>
-                    <label class="visually-hidden" [for]="'weight-' + e + '-' + s">
-                      {{ entry.target.exerciseName }}, {{ s + 1 }} serija: svoris
-                    </label>
-                    <input
-                      [id]="'weight-' + e + '-' + s"
-                      type="text"
-                      inputmode="decimal"
-                      autocomplete="off"
-                      [value]="row.weight"
-                      (input)="onWeightInput(e, s, $event)"
-                    />
-                  </td>
-                  <td>
-                    <label class="visually-hidden" [for]="'reps-' + e + '-' + s">
-                      {{ entry.target.exerciseName }}, {{ s + 1 }} serija: pakartojimai
-                    </label>
-                    <input
-                      [id]="'reps-' + e + '-' + s"
-                      type="text"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      [value]="row.reps"
-                      (input)="onRepsInput(e, s, $event)"
-                    />
-                  </td>
+                  <th scope="col">Serija</th>
+                  <th scope="col">Svoris, kg</th>
+                  <th scope="col">Pakartojimai</th>
                 </tr>
+              </thead>
+              @for (row of entry.rows; track $index; let s = $index) {
+                @let rowErrors = setErrors(entry.target.exerciseId, s + 1);
+                @let errorId = rowErrors.length > 0 ? 'set-errors-' + e + '-' + s : null;
+                <tbody>
+                  <tr>
+                    <th scope="row">{{ s + 1 }} serija</th>
+                    <td>
+                      <label class="visually-hidden" [for]="'weight-' + e + '-' + s">
+                        {{ entry.target.exerciseName }}, {{ s + 1 }} serija: svoris
+                      </label>
+                      <input
+                        [id]="'weight-' + e + '-' + s"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        [value]="row.weight"
+                        [disabled]="saving()"
+                        [attr.aria-describedby]="errorId"
+                        [attr.aria-invalid]="errorId ? true : null"
+                        (input)="onWeightInput(e, s, $event)"
+                      />
+                    </td>
+                    <td>
+                      <label class="visually-hidden" [for]="'reps-' + e + '-' + s">
+                        {{ entry.target.exerciseName }}, {{ s + 1 }} serija: pakartojimai
+                      </label>
+                      <input
+                        [id]="'reps-' + e + '-' + s"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        [value]="row.reps"
+                        [disabled]="saving()"
+                        [attr.aria-describedby]="errorId"
+                        [attr.aria-invalid]="errorId ? true : null"
+                        (input)="onRepsInput(e, s, $event)"
+                      />
+                    </td>
+                  </tr>
+                  @if (errorId) {
+                    <tr class="set-errors">
+                      <td></td>
+                      <td colspan="2" [id]="errorId">
+                        <ul class="errors" role="alert">
+                          @for (error of rowErrors; track $index) {
+                            <li>{{ error.message }}</li>
+                          }
+                        </ul>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
               }
-            </tbody>
-          </table>
+            </table>
+            <div class="row-buttons">
+              <button type="button" [disabled]="saving() || entry.rows.length <= 1" (click)="removeRow(e)">
+                Pašalinti seriją
+              </button>
+              <button type="button" [disabled]="saving() || entry.rows.length >= entry.target.sets" (click)="addRow(e)">
+                Pridėti seriją
+              </button>
+            </div>
+          }
+          @let errors = exerciseErrors(entry.target.exerciseId);
+          @if (errors.length > 0) {
+            <ul class="errors exercise-errors" role="alert">
+              @for (error of errors; track $index) {
+                <li>{{ error.message }}</li>
+              }
+            </ul>
+          }
         </article>
       }
       <button type="submit" [disabled]="saving()">Išsaugoti treniruotę</button>

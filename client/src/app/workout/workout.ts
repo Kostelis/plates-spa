@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import {
   ProgramsClient,
   TargetResponse,
@@ -7,7 +7,7 @@ import {
   WorkoutsClient,
   WorkoutSetRequest,
 } from '../api/plates-api';
-import { toPageError, UNREACHABLE } from '../api/api-errors';
+import { ApiErrorItem, PageError, toPageError, UNREACHABLE } from '../api/api-errors';
 import { decisionLabel } from '../shared/decision-labels';
 import { localDateTimeWithOffset } from '../shared/local-time';
 import { formatKg, formatRecord, formatWeight, parseWeight } from '../shared/weight';
@@ -21,11 +21,34 @@ interface SetRow {
 interface ExerciseEntry {
   target: TargetResponse;
   rows: SetRow[];
+  /** Left out of the request; the rows are kept as typed, so unticking brings them back. */
+  skipped: boolean;
 }
 
 /**
- * The client's workout page: today's Targets → a form prefilled with them → each exercise's decision. Errors, fewer sets
- * and skipped exercises come in slice 03.
+ * An error in the place it is shown: under a set row (exercise and set), under an exercise (no set), or above the form
+ * (no exercise).
+ */
+interface PlacedError {
+  exerciseId: string | null;
+  setNumber: number | null;
+  message: string;
+}
+
+/** What one exercise of the request carried, so an error's exercise index and set number map back to the form. */
+interface SentExercise {
+  exerciseId: string;
+  sets: number;
+}
+
+const ENTER_WEIGHT = 'Įveskite svorį skaičiumi';
+const ENTER_REPS = 'Įveskite pakartojimų skaičių';
+const LOG_ONE = 'Pažymėkite bent vieną pratimą';
+
+/**
+ * The client's workout page: today's Targets → a form prefilled with them (rows can be removed and added back up to the
+ * planned count, an exercise skipped) → each logged exercise's decision, or every error at the set, exercise or form it
+ * belongs to.
  */
 @Component({
   selector: 'app-workout',
@@ -43,6 +66,9 @@ export class Workout {
   protected readonly entries = linkedSignal(() => toEntries(this.targets() ?? []));
   protected readonly saving = signal(false);
   protected readonly result = signal<WorkoutResponse | null>(null);
+  /** The client checks' or the server's errors from the last submit; cleared by the next submit and by a reload. */
+  protected readonly errors = signal<PlacedError[]>([]);
+  protected readonly formErrors = computed(() => this.errors().filter((error) => error.exerciseId === null));
 
   /**
    * Made when the Targets load and kept until a save succeeds, so a retry after a lost response or a 409 reuses it and
@@ -74,18 +100,64 @@ export class Workout {
     this.updateRow(exercise, set, { reps: (event.target as HTMLInputElement).value });
   }
 
+  /** Removes the last row, down to one; the removed row's errors go with it. */
+  protected removeRow(exercise: number): void {
+    const entry = this.entries()[exercise];
+    if (entry.rows.length <= 1) {
+      return;
+    }
+    const removed = entry.rows.length;
+    this.updateEntry(exercise, { rows: entry.rows.slice(0, -1) });
+    this.dropErrors((error) => error.exerciseId === entry.target.exerciseId && error.setNumber === removed);
+  }
+
+  /** Adds a fresh row (the Target, empty reps), up to the planned count. */
+  protected addRow(exercise: number): void {
+    const entry = this.entries()[exercise];
+    if (entry.rows.length < entry.target.sets) {
+      this.updateEntry(exercise, { rows: [...entry.rows, freshRow(entry.target)] });
+    }
+  }
+
+  /** Skipping drops the exercise's errors; the rows stay as typed for an undo. */
+  protected onSkipChange(exercise: number, event: Event): void {
+    const skipped = (event.target as HTMLInputElement).checked;
+    const exerciseId = this.entries()[exercise].target.exerciseId;
+    this.updateEntry(exercise, { skipped });
+    if (skipped) {
+      this.dropErrors((error) => error.exerciseId === exerciseId);
+    }
+  }
+
+  protected exerciseErrors(exerciseId: string): PlacedError[] {
+    return this.errors().filter((error) => error.exerciseId === exerciseId && error.setNumber === null);
+  }
+
+  protected setErrors(exerciseId: string, setNumber: number): PlacedError[] {
+    return this.errors().filter((error) => error.exerciseId === exerciseId && error.setNumber === setNumber);
+  }
+
   protected submit(event: Event): void {
     event.preventDefault();
     if (this.saving() || this.workoutId === null) {
       return;
     }
 
+    // Old errors go first; the client checks only catch what would send a half-filled set, the rest is the server's.
+    const problems = check(this.entries());
+    this.errors.set(problems);
+    if (problems.length > 0) {
+      return;
+    }
+
+    const logged = this.entries().filter((entry) => !entry.skipped);
+    const sent: SentExercise[] = logged.map((entry) => ({ exerciseId: entry.target.exerciseId, sets: entry.rows.length }));
     this.saving.set(true);
     this.workouts
       .workouts({
         workoutId: this.workoutId,
         date: localDateTimeWithOffset(),
-        exercises: this.entries().map((entry) => ({
+        exercises: logged.map((entry) => ({
           exerciseId: entry.target.exerciseId,
           sets: entry.rows.map(toSetRequest),
         })),
@@ -97,8 +169,11 @@ export class Workout {
           this.saving.set(false);
           this.result.set(saved);
         },
-        // Slice 03 shows the errors; the workout ID is kept for the retry.
-        error: () => this.saving.set(false),
+        // The form keeps its values and the workout ID is kept, so a retry returns a saved result, never progresses twice.
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.errors.set(place(toPageError(error), sent));
+        },
       });
   }
 
@@ -119,6 +194,7 @@ export class Workout {
   private load(): void {
     this.targets.set(null);
     this.loadError.set(null);
+    this.errors.set([]);
     this.programs.targets().subscribe({
       next: (targets) => {
         this.workoutId = targets.length > 0 ? crypto.randomUUID() : null;
@@ -129,13 +205,16 @@ export class Workout {
   }
 
   private updateRow(exercise: number, set: number, change: Partial<SetRow>): void {
-    this.entries.update((entries) =>
-      entries.map((entry, i) =>
-        i !== exercise
-          ? entry
-          : { ...entry, rows: entry.rows.map((row, j) => (j === set ? { ...row, ...change } : row)) },
-      ),
-    );
+    const entry = this.entries()[exercise];
+    this.updateEntry(exercise, { rows: entry.rows.map((row, j) => (j === set ? { ...row, ...change } : row)) });
+  }
+
+  private updateEntry(exercise: number, change: Partial<ExerciseEntry>): void {
+    this.entries.update((entries) => entries.map((entry, i) => (i === exercise ? { ...entry, ...change } : entry)));
+  }
+
+  private dropErrors(matches: (error: PlacedError) => boolean): void {
+    this.errors.update((errors) => errors.filter((error) => !matches(error)));
   }
 }
 
@@ -143,18 +222,67 @@ export class Workout {
 function toEntries(targets: TargetResponse[]): ExerciseEntry[] {
   return targets.map((target) => ({
     target,
-    rows: Array.from({ length: target.sets }, () => ({ weight: formatKg(target.target), reps: '' })),
+    rows: Array.from({ length: target.sets }, () => freshRow(target)),
+    skipped: false,
   }));
 }
 
+function freshRow(target: TargetResponse): SetRow {
+  return { weight: formatKg(target.target), reps: '' };
+}
+
 /**
- * A row as the API expects it. 02-only stopgap: a value that is not a number is sent as null and the server rejects the
- * workout; slice 03 replaces this with the client checks („Įveskite svorį skaičiumi“, „Įveskite pakartojimų skaičių“).
+ * Typed reps as a whole number, null otherwise („8,5“, „abc“, empty). A minus sign and zero are kept: the 1–50 range is
+ * the server's check.
  */
+function parseReps(text: string): number | null {
+  const trimmed = text.trim();
+  return /^-?\d+$/.test(trimmed) ? Number(trimmed) : null;
+}
+
+/** The client checks: at least one logged exercise, and in every logged row a weight and reps that can be sent. */
+function check(entries: ExerciseEntry[]): PlacedError[] {
+  const logged = entries.filter((entry) => !entry.skipped);
+  if (logged.length === 0) {
+    return [{ exerciseId: null, setNumber: null, message: LOG_ONE }];
+  }
+
+  return logged.flatMap((entry) =>
+    entry.rows.flatMap((row, i) => {
+      const at = { exerciseId: entry.target.exerciseId, setNumber: i + 1 };
+      return [
+        ...(parseWeight(row.weight) === null ? [{ ...at, message: ENTER_WEIGHT }] : []),
+        ...(parseReps(row.reps) === null ? [{ ...at, message: ENTER_REPS }] : []),
+      ];
+    }),
+  );
+}
+
+/** A row as the API expects it; the client checks have passed, so both values parse. */
 function toSetRequest(row: SetRow): WorkoutSetRequest {
-  const reps = row.reps.trim();
-  return {
-    weight: parseWeight(row.weight) as number | undefined,
-    reps: (/^\d+$/.test(reps) ? Number(reps) : null) as number | undefined,
-  };
+  return { weight: parseWeight(row.weight)!, reps: parseReps(row.reps)! };
+}
+
+/** Places a failed save's errors; a single message (a detail, a 409, an unreachable server) goes above the form. */
+function place(error: PageError, sent: SentExercise[]): PlacedError[] {
+  if (error.errors === undefined) {
+    return [{ exerciseId: null, setNumber: null, message: error.message ?? UNREACHABLE }];
+  }
+  return error.errors.map((item) => placeItem(item, sent));
+}
+
+/**
+ * The exercise is the one at the item's index in the sent request (skipped exercises were left out), else the one with
+ * its exercise ID. An exercise not on the form goes above the form, a set number with no row under its exercise, so no
+ * error is lost. The API's text is kept as received.
+ */
+function placeItem(item: ApiErrorItem, sent: SentExercise[]): PlacedError {
+  const exercise =
+    item.exerciseIndex != null ? sent[item.exerciseIndex] : sent.find((s) => s.exerciseId === item.exerciseId);
+  if (exercise === undefined) {
+    return { exerciseId: null, setNumber: null, message: item.message };
+  }
+  const set = item.setNumber;
+  const hasRow = set != null && Number.isInteger(set) && set >= 1 && set <= exercise.sets;
+  return { exerciseId: exercise.exerciseId, setNumber: hasRow ? set : null, message: item.message };
 }

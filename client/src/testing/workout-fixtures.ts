@@ -61,3 +61,29 @@ export const benchPressOutcome: WorkoutOutcomeResponse = {
 export function section7Result(workoutId: string): WorkoutResponse {
   return { workoutId, date: '2026-12-06', exercises: [squatOutcome, benchPressOutcome] };
 }
+
+// The API's rejection texts (src/Plates.Engine/WorkoutValidator.cs, src/Plates.Api/Workouts/WorkoutEndpoints.cs), as sent.
+export const OVER_LIMIT_SET_2 = '2-osios serijos svoris 1000 kg viršija 500 kg ribą';
+export const EXTRA_SETS = 'Pratime atlikta 4 serijos, programoje numatytos 3';
+export const FUTURE_DATE = 'Treniruotės data negali būti ateityje';
+export const NOT_IN_PROGRAM = 'Pratimo nėra programoje';
+export const NO_ACTIVE_PROGRAM = 'Jums nepriskirta programa';
+export const CONCURRENT_WORKOUT = 'Tuo pačiu metu išsaugota kita treniruotė. Pateikite treniruotę dar kartą.';
+
+/** One item of a 400's `errors`, as the API serializes it: absent values are `null`. */
+export interface ErrorItemBody {
+  exerciseId?: string | null;
+  setNumber?: number | null;
+  exerciseIndex?: number | null;
+  message: string;
+}
+
+/** A 400 listing `errors` (the engine's rule 1 errors, or request errors with an exercise index). */
+export function errorsProblem(errors: ErrorItemBody[]): unknown {
+  return { type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1', title: 'Bad Request', status: 400, errors };
+}
+
+/** A problem with only `detail` (a 400 request shape error or no active program, a 409). */
+export function detailProblem(status: number, detail: string): unknown {
+  return { title: status === 409 ? 'Conflict' : 'Bad Request', status, detail };
+}

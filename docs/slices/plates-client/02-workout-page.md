@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Skeleton, generated client, login and role routing).
 
-**Status:** done on branch `client-workout-page` (not committed yet; not merged)
+**Status:** done on branch `client-workout-page` (not merged)
 
 **Branch:** before any change, create `client-workout-page` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 
@@ -35,4 +35,5 @@
 - **Two earlier tests changed (author-approved):** `login.spec.ts` „sends the email and password…“ and `session.spec.ts` „keeps the user signed in after a reload…“ each gained one line, `expectOne('/api/me/targets')` before `verify()`. Both sign in as the client, who lands on `/workout`, which now loads its Targets; that open request would fail `verify()`. Nothing else in them changed; the other 52 earlier tests are untouched.
 - **Tests (20 new, approved 2026-12-06)** in `workout/workout.spec.ts`. Fixtures in `src/testing/workout-fixtures.ts` (the section 7 Targets and result, the catalogue IDs, the engine's reason texts); helpers in `src/testing/workout-page.ts` (`openWorkoutPage`, `weightField`/`repsField`, `logReps`, `typeWeight`, `logSection7Workout`, `blockText` reads an exercise's `<article>` by its heading, `respondCreated` answers 201 since the harness's `respond` answers successes with 200). `app-harness.ts` and `fixtures.ts` unchanged. The workout ID test stubs `crypto.randomUUID` with `vi.spyOn`.
 - **Time zone in tests.** `useTimeZone('Europe/Vilnius')` / `restoreTimeZone()` (in `workout-page.ts`) set `process.env.TZ`, which Node 24 applies at once, also inside the Vitest worker (checked: −120 and 300 minutes for Vilnius and New York); with `Date` faked at 16:30Z the request carries „2026-12-06T18:30:00+02:00“. The project has no `@types/node`, so `process` is reached through a typed `globalThis` cast rather than a new package (author-approved).
-- **Checks.** `npm test` 74/74, `npm run build` without warnings; `dotnet build` 0 warnings; engine 173/173, API 324/324 (no backend change).
+- **Review fixes (author, 2026-12-06).** While the Targets load (first open and after „Nauja treniruotė“) the page shows „Kraunama…“ and no form (new UI text; one new test, approved: 21 in `workout.spec.ts`). `entries` is a `linkedSignal` derived from `targets` (`toEntries`), so `load()` only sets `targets` and the form resets whenever the Targets load, while the rows stay writable for 03's row changes; the workout ID stays a plain field, since only a successful save clears it. The result's exercise names are `<h3>` under „Treniruotė išsaugota“.
+- **Checks.** `npm test` 75/75 after the review fixes (74/74 before), `npm run build` without warnings; `dotnet build` 0 warnings; engine 173/173, API 324/324 (no backend change).

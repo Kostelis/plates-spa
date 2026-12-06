@@ -5,7 +5,8 @@
   border-radius: 6px;
 }
 
-.exercise h2 {
+.exercise h2,
+.exercise h3 {
   margin: 0 0 0.25rem;
   font-size: 1.2rem;
 }
@@ -15,7 +16,8 @@
 }
 
 .plan,
-.record {
+.record,
+.loading {
   color: var(--muted);
 }
 

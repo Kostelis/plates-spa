@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import {
   ProgramsClient,
   TargetResponse,
@@ -39,7 +39,8 @@ export class Workout {
   /** Null while loading; an empty list means no active program. */
   protected readonly targets = signal<TargetResponse[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly entries = signal<ExerciseEntry[]>([]);
+  /** The form, reset from the Targets whenever they load; the rows are then edited in place. */
+  protected readonly entries = linkedSignal(() => toEntries(this.targets() ?? []));
   protected readonly saving = signal(false);
   protected readonly result = signal<WorkoutResponse | null>(null);
 
@@ -120,12 +121,6 @@ export class Workout {
     this.loadError.set(null);
     this.programs.targets().subscribe({
       next: (targets) => {
-        this.entries.set(
-          targets.map((target) => ({
-            target,
-            rows: Array.from({ length: target.sets }, () => ({ weight: formatKg(target.target), reps: '' })),
-          })),
-        );
         this.workoutId = targets.length > 0 ? crypto.randomUUID() : null;
         this.targets.set(targets);
       },
@@ -142,6 +137,14 @@ export class Workout {
       ),
     );
   }
+}
+
+/** One exercise per Target, one row per planned set: the weight prefilled with the Target, the reps empty. */
+function toEntries(targets: TargetResponse[]): ExerciseEntry[] {
+  return targets.map((target) => ({
+    target,
+    rows: Array.from({ length: target.sets }, () => ({ weight: formatKg(target.target), reps: '' })),
+  }));
 }
 
 /**

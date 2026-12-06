@@ -49,6 +49,15 @@ describe('Workout page', () => {
       expect(names).toEqual(['Pritūpimas', 'Spaudimas gulint']);
     });
 
+    it('shows „Kraunama…“ and no form until GET /api/me/targets is answered', async () => {
+      const app = await signInAs(clientMe);
+
+      app.http.expectOne('/api/me/targets');
+      expect(visibleText(app)).toContain('Kraunama…');
+      expect(app.root.querySelectorAll('input')).toHaveLength(0);
+      expect(() => button(app, SAVE)).toThrow();
+    });
+
     it('sends the request with GET and the token', async () => {
       const app = await signInAs(clientMe, 'client-token');
 

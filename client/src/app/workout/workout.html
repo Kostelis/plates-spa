@@ -7,7 +7,7 @@
     <h2 class="result-title">Treniruotė išsaugota</h2>
     @for (outcome of saved.exercises; track outcome.exerciseId) {
       <article class="exercise">
-        <h2>{{ outcome.exerciseName }}</h2>
+        <h3>{{ outcome.exerciseName }}</h3>
         <p class="target">Kitas tikslas: {{ formatWeight(outcome.target) }}</p>
         <p class="decision">
           <span class="code code-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
@@ -92,4 +92,6 @@
       <button type="submit" [disabled]="saving()">Išsaugoti treniruotę</button>
     </form>
   }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
 }

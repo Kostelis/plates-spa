@@ -4,7 +4,7 @@
 
 **Blocked by:** 14 (Workout submit).
 
-**Status:** done (branch `double-submit-concurrency`, not merged)
+**Status:** done (merged)
 
 **Branch:** before any change, create `double-submit-concurrency` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 13 (Program assignment, current Targets and Records).
 
-**Status:** done (branch `workout-submit`, not merged)
+**Status:** done (merged)
 
 **Branch:** before any change, create `workout-submit` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

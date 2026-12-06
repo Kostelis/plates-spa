@@ -12,9 +12,16 @@ public sealed class TestClock : TimeProvider
     public override DateTimeOffset GetUtcNow() => _frozenAt ?? System.GetUtcNow();
 
     /// <summary>Freezes the clock until the returned handle is disposed; returns the frozen time.</summary>
-    public IDisposable Freeze(out DateTimeOffset frozenAt)
+    public IDisposable Freeze(out DateTimeOffset frozenAt) => Freeze(TimeSpan.Zero, out frozenAt);
+
+    /// <summary>
+    /// Freezes the clock at the current real time plus <paramref name="offset"/> (whole seconds) until the returned handle
+    /// is disposed; returns the frozen time. Freezes with offsets whole seconds apart give distinct instants, e.g. one
+    /// SubmittedAt per workout. Keep the offset small: JWTs are still validated against the real time.
+    /// </summary>
+    public IDisposable Freeze(TimeSpan offset, out DateTimeOffset frozenAt)
     {
-        var now = System.GetUtcNow();
+        var now = System.GetUtcNow() + offset;
         frozenAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
         _frozenAt = frozenAt;
         return new Unfreeze(this);

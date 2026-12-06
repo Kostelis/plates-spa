@@ -7,7 +7,7 @@ public class PermissionTests
     [Theory]
     [InlineData("platform-admin", Permission.ManageGyms)]
     [InlineData("owner", Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue)]
-    [InlineData("coach", Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms)]
+    [InlineData("coach", Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms | Permission.ViewClientProgress)]
     [InlineData("client", Permission.ViewCatalogue | Permission.ViewOwnTargets | Permission.LogWorkouts)]
     public void EachRoleGetsItsFlags(string role, Permission expected)
     {
@@ -19,7 +19,7 @@ public class PermissionTests
     {
         Assert.Equal(
             Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue
-                | Permission.AssignPrograms,
+                | Permission.AssignPrograms | Permission.ViewClientProgress,
             RolePermissions.For(["owner", "coach"]));
     }
 

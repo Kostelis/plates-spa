@@ -54,7 +54,7 @@ public static class WorkoutEndpoints
         // A resubmit returns the saved result without running the engine, even if the body or the program changed since.
         if (await FindSavedAsync(db, clientId, workoutId) is { } saved)
         {
-            return TypedResults.Ok(WorkoutResponse.From(saved));
+            return TypedResults.Ok(WorkoutResponse.From(saved, await ProgramEndpoints.CatalogueNamesAsync(db)));
         }
 
         if (!TryRead(request, workoutId, out var submitted, out var shapeError))
@@ -147,7 +147,7 @@ public static class WorkoutEndpoints
             db.ChangeTracker.Clear();
             var winner = await FindSavedAsync(db, workout.ClientId, workout.ClientWorkoutId)
                 ?? throw new InvalidOperationException("The unique workout index was violated, but no saved workout was found.");
-            return TypedResults.Ok(WorkoutResponse.From(winner));
+            return TypedResults.Ok(WorkoutResponse.From(winner, await ProgramEndpoints.CatalogueNamesAsync(db)));
         }
 
         // Skipped exercises have no outcome, so their states stay as they are.
@@ -174,7 +174,7 @@ public static class WorkoutEndpoints
         await transaction.CommitAsync();
 
         // No Location header: there is no single-workout endpoint to point to.
-        return TypedResults.Created((string?)null, WorkoutResponse.From(workout));
+        return TypedResults.Created((string?)null, WorkoutResponse.From(workout, await ProgramEndpoints.CatalogueNamesAsync(db)));
     }
 
     /// <summary>
@@ -295,16 +295,21 @@ public sealed record WorkoutExerciseRequest(Guid? ExerciseId, WorkoutSetRequest?
 /// <summary>The weight in kg, as a plain number so a negative value reaches its own check.</summary>
 public sealed record WorkoutSetRequest(decimal? Weight, int? Reps);
 
-/// <summary><see cref="WorkoutId"/> is the client's ID; <see cref="Exercises"/> the logged exercises in request order.</summary>
-public sealed record WorkoutResponse(Guid WorkoutId, WorkoutOutcomeResponse[] Exercises)
+/// <summary>
+/// A saved workout, as <c>POST /workouts</c> returns it and the coach's decisions list shows it. <see cref="WorkoutId"/>
+/// is the client's ID; <see cref="Date"/> the workout's calendar date in the client's own offset; <see cref="Exercises"/>
+/// the logged exercises in request order.
+/// </summary>
+public sealed record WorkoutResponse(Guid WorkoutId, DateOnly Date, WorkoutOutcomeResponse[] Exercises)
 {
-    /// <summary>Built from the saved workout; the reason follows from the code.</summary>
-    public static WorkoutResponse From(Workout workout) =>
-        new(workout.ClientWorkoutId, [.. workout.Exercises
+    /// <summary>Built from the saved workout with its exercises; the reason follows from the code.</summary>
+    public static WorkoutResponse From(Workout workout, IReadOnlyDictionary<Guid, string> exerciseNames) =>
+        new(workout.ClientWorkoutId, workout.Date, [.. workout.Exercises
             .OrderBy(e => e.Position)
-            .Select(e => new WorkoutOutcomeResponse(e.ExerciseId, e.Target, e.Code, DecisionTexts.For(e.Code), e.FailureCount, e.Record))]);
+            .Select(e => new WorkoutOutcomeResponse(
+                e.ExerciseId, exerciseNames[e.ExerciseId], e.Target, e.Code, DecisionTexts.For(e.Code), e.FailureCount, e.Record))]);
 }
 
 /// <summary>Weights are kg numbers; <see cref="Code"/> is the English decision name; <see cref="Record"/> is null until a set qualifies.</summary>
 public sealed record WorkoutOutcomeResponse(
-    Guid ExerciseId, decimal Target, DecisionCode Code, string Reason, int FailureCount, decimal? Record);
+    Guid ExerciseId, string ExerciseName, decimal Target, DecisionCode Code, string Reason, int FailureCount, decimal? Record);

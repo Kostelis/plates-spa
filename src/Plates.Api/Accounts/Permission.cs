@@ -32,4 +32,7 @@ public enum Permission
 
     /// <summary>Log an own workout against the own active program (client).</summary>
     LogWorkouts = 256,
+
+    /// <summary>See the own clients with their Stuck count and a client's decisions (coach).</summary>
+    ViewClientProgress = 512,
 }

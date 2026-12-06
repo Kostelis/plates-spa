@@ -7,7 +7,8 @@ public static class RolePermissions
     {
         [Roles.PlatformAdmin] = Permission.ManageGyms,
         [Roles.Owner] = Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue,
-        [Roles.Coach] = Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms,
+        [Roles.Coach] = Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms
+            | Permission.ViewClientProgress,
         [Roles.Client] = Permission.ViewCatalogue | Permission.ViewOwnTargets | Permission.LogWorkouts,
     };
 

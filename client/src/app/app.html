@@ -1,0 +1,15 @@
+@if (session.user(); as user) {
+  <header class="app-header">
+    <span class="brand">Plates</span>
+    <span class="who">
+      <span class="name">{{ user.displayName }}</span>
+      @if (user.gymName) {
+        <span class="gym">{{ user.gymName }}</span>
+      }
+    </span>
+    <button type="button" (click)="signOut()">Atsijungti</button>
+  </header>
+}
+<main class="page">
+  <router-outlet />
+</main>

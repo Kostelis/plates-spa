@@ -1,0 +1,19 @@
+.login {
+  max-width: 22rem;
+  margin: 3rem auto;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+label {
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+button {
+  margin-top: 1rem;
+}

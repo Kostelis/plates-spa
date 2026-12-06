@@ -1,0 +1,56 @@
+/* The one global stylesheet: plain HTML, no UI kit. */
+:root {
+  --fg: #1d232a;
+  --muted: #5b6672;
+  --accent: #1f5fa8;
+  --danger: #b3261e;
+  --header-bg: #1d232a;
+  --header-fg: #ffffff;
+  --border: #d5dbe1;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--fg);
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+input {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.app-header button {
+  background: transparent;
+  border-color: currentColor;
+}
+
+.field-error,
+.form-error {
+  margin: 0.2rem 0 0;
+  color: var(--danger);
+}
+
+.notice {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--accent);
+  background: #eef4fb;
+}

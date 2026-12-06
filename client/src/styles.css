@@ -7,6 +7,12 @@
   --header-bg: #1d232a;
   --header-fg: #ffffff;
   --border: #d5dbe1;
+  /* Decision colours, shared by the workout result and the coach's pages. */
+  --neutral-bg: #eef4fb;
+  --increase-bg: #e3f3e6;
+  --limit-bg: #fdecea;
+  --warning-bg: #fff4e0;
+  --success: #1e7a34;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--fg);
   line-height: 1.5;
@@ -52,7 +58,31 @@ button:disabled {
 .notice {
   padding: 0.5rem 0.75rem;
   border-left: 4px solid var(--accent);
-  background: #eef4fb;
+  background: var(--neutral-bg);
+}
+
+/* A decision's label (DIDINTI, RIBA, ...), coloured by its code: the workout result and a client's decisions. */
+.code {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  font-weight: 700;
+  background: var(--neutral-bg);
+}
+
+.code-Increase {
+  background: var(--increase-bg);
+}
+
+.code-Limit {
+  background: var(--limit-bg);
+  color: var(--danger);
+}
+
+.code-Failure,
+.code-Deload {
+  background: var(--warning-bg);
 }
 
 /* Read by screen readers (and the tests' label lookup), not shown: e.g. each set input's full label. */

@@ -70,8 +70,9 @@ describe('Session and role routing', () => {
   });
 
   it('signs the user out when a page opens after the token expired', async () => {
-    const app = await signInAs(coachOwnerMe, 'coach-token', '2026-12-06T18:00:00+00:00');
     vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T17:00:00+00:00'));
+    const app = await signInAs(coachOwnerMe, 'coach-token', '2026-12-06T18:00:00+00:00');
     vi.setSystemTime(new Date('2026-12-06T18:00:01+00:00'));
 
     await app.router.navigateByUrl('/clients');
@@ -83,8 +84,9 @@ describe('Session and role routing', () => {
   });
 
   it('signs the user out and sends nothing when a request starts after the token expired', async () => {
-    const app = await signInAs(clientMe, 'client-token', '2026-12-06T18:00:00+00:00');
     vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T17:00:00+00:00'));
+    const app = await signInAs(clientMe, 'client-token', '2026-12-06T18:00:00+00:00');
     vi.setSystemTime(new Date('2026-12-06T18:00:01+00:00'));
 
     TestBed.inject(AccountsClient).me().subscribe({ error: () => undefined });

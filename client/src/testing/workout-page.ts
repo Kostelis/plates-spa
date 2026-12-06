@@ -32,6 +32,11 @@ export async function typeWeight(app: AppHarness, exercise: string, set: number,
   await type(app, `${exercise}, ${set} serija: svoris`, text);
 }
 
+/** Types a set's reps as text, e.g. „8,5“ (logReps types numbers). */
+export async function typeReps(app: AppHarness, exercise: string, set: number, text: string): Promise<void> {
+  await type(app, `${exercise}, ${set} serija: pakartojimai`, text);
+}
+
 /** Logs the section 7 workout: squat 60 × 8, 8, 8 and bench press 47,5 × 7, 5, 4 (weights as prefilled). */
 export async function logSection7Workout(app: AppHarness): Promise<void> {
   await logReps(app, 'Pritūpimas', [8, 8, 8]);
@@ -49,6 +54,85 @@ export function blockText(app: AppHarness, exercise: string): string {
     throw new Error(`No block for "${exercise}".`);
   }
   return (block.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** The `<article>` of `exercise` on the form, found by its heading. */
+export function exerciseBlock(app: AppHarness, exercise: string): HTMLElement {
+  const block = Array.from(app.root.querySelectorAll('article')).find(
+    (a) => a.querySelector('h2, h3')?.textContent?.trim() === exercise,
+  );
+  if (!block) {
+    throw new Error(`No block for "${exercise}".`);
+  }
+  return block;
+}
+
+const squash = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
+
+/** The errors shown under a set row: the text the row's weight field is described by ('' when none). */
+export function rowErrors(app: AppHarness, exercise: string, set: number): string {
+  const ids = weightField(app, exercise, set).getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+  return squash(ids.map((id) => app.root.querySelector(`[id="${id}"]`)?.textContent ?? '').join(' '));
+}
+
+/** The errors shown under an exercise itself, not under one of its set rows ('' when none). */
+export function exerciseErrors(app: AppHarness, exercise: string): string {
+  return squash(
+    Array.from(exerciseBlock(app, exercise).querySelectorAll('[role="alert"]'))
+      .filter((alert) => !alert.closest('table'))
+      .map((alert) => alert.textContent)
+      .join(' '),
+  );
+}
+
+/** The errors shown above the form, outside every exercise ('' when none). */
+export function formErrors(app: AppHarness): string {
+  return squash(
+    Array.from(app.root.querySelectorAll('[role="alert"]'))
+      .filter((alert) => !alert.closest('article'))
+      .map((alert) => alert.textContent)
+      .join(' '),
+  );
+}
+
+/** The number of set rows `exercise` shows. */
+export function rowCount(app: AppHarness, exercise: string): number {
+  const label = new RegExp(`^${exercise}, \\d+ serija: svoris$`);
+  return Array.from(app.root.querySelectorAll('label')).filter((l) => label.test(squash(l.textContent))).length;
+}
+
+/** A button inside the exercise's block, e.g. „Pašalinti seriją“. */
+export function exerciseButton(app: AppHarness, exercise: string, name: string): HTMLButtonElement {
+  const found = Array.from(exerciseBlock(app, exercise).querySelectorAll('button')).find(
+    (b) => b.textContent?.trim() === name,
+  );
+  if (!found) {
+    throw new Error(`No button "${name}" for "${exercise}".`);
+  }
+  return found;
+}
+
+export async function clickInExercise(app: AppHarness, exercise: string, name: string): Promise<void> {
+  exerciseButton(app, exercise, name).click();
+  await settle(app);
+}
+
+/** The exercise's „Praleisti pratimą“ checkbox. */
+export function skipBox(app: AppHarness, exercise: string): HTMLInputElement {
+  const label = Array.from(exerciseBlock(app, exercise).querySelectorAll('label')).find(
+    (l) => squash(l.textContent) === 'Praleisti pratimą',
+  );
+  const box = label?.htmlFor ? app.root.querySelector<HTMLInputElement>(`#${label.htmlFor}`) : label?.querySelector('input');
+  if (!box) {
+    throw new Error(`No „Praleisti pratimą“ for "${exercise}".`);
+  }
+  return box;
+}
+
+/** Ticks or unticks „Praleisti pratimą“ as a click does. */
+export async function toggleSkip(app: AppHarness, exercise: string): Promise<void> {
+  skipBox(app, exercise).click();
+  await settle(app);
 }
 
 /** Answers POST /workouts with 201 Created; app-harness's `respond` answers successes with 200 (the replay). */

@@ -4,7 +4,7 @@
 
 **Blocked by:** none (steps 1–5 are merged).
 
-**Status:** done on branch `client-skeleton-login` (not committed until the author approves; not merged)
+**Status:** done (merged, PR #23)
 
 **Branch:** before any change, create `client-skeleton-login` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

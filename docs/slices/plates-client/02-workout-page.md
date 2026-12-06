@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Skeleton, generated client, login and role routing).
 
-**Status:** done on branch `client-workout-page` (not merged)
+**Status:** done (merged, PR #24)
 
 **Branch:** before any change, create `client-workout-page` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

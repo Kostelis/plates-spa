@@ -50,6 +50,37 @@
   width: 6rem;
 }
 
+.skip {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.row-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.errors {
+  margin: 0.25rem 0;
+  padding-left: 1.1rem;
+  color: var(--danger);
+}
+
+.form-errors {
+  margin-bottom: 1rem;
+}
+
+.set-errors td {
+  padding-top: 0;
+}
+
+.sets input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
 .result-title {
   font-size: 1.3rem;
 }

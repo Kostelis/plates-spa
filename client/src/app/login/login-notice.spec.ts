@@ -10,8 +10,9 @@ describe('The session expiry notice on the login page', () => {
   });
 
   it('is replaced by the login error when the next attempt fails: a wrong password shows only its own message', async () => {
-    const app = await signInAs(clientMe, 'client-token', '2026-12-06T18:00:00+00:00');
     vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T17:00:00+00:00'));
+    const app = await signInAs(clientMe, 'client-token', '2026-12-06T18:00:00+00:00');
     vi.setSystemTime(new Date('2026-12-06T18:00:01+00:00'));
     await app.router.navigateByUrl('/workout');
     await settle(app);

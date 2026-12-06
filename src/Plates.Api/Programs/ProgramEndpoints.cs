@@ -31,7 +31,7 @@ public static class ProgramEndpoints
     /// once: the program's first, then each exercise's in list order. The parameters are checked by their scheme in the
     /// engine and stored as the engine normalized them.
     /// </summary>
-    private static async Task<Results<Created<ProgramResponse>, ProblemHttpResult>> Create(
+    internal static async Task<Results<Created<ProgramResponse>, ProblemHttpResult>> Create(
         CreateProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine, TimeProvider timeProvider)
     {
         // Only gym users hold ManagePrograms, and every gym user has a Gym and a user ID.

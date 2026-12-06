@@ -31,7 +31,7 @@ public static class AssignmentEndpoints
     /// client or program (another Gym, another coach) gets exactly the response of a missing one; the client is checked first.
     /// When a concurrent assignment or workout wrote the same states first, nothing is saved and the answer is 409.
     /// </summary>
-    private static async Task<Results<NoContent, ProblemHttpResult>> Assign(
+    internal static async Task<Results<NoContent, ProblemHttpResult>> Assign(
         Guid clientId, AssignProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine)
     {
         // Only gym users hold AssignPrograms, and every gym user has a Gym and a user ID.

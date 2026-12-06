@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Plates.Api.Tests.Infrastructure;
 
 namespace Plates.Api.Tests;
@@ -51,5 +52,15 @@ public class OpenApiTests(PlatesApiFactory factory)
         var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
 
         Assert.Contains("\"/workouts\"", document);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ListsTheWorkoutSubmitResponses_200_201_400_409()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(document);
+        var responses = json.RootElement.GetProperty("paths").GetProperty("/workouts").GetProperty("post").GetProperty("responses");
+        Assert.Equal(["200", "201", "400", "409"], responses.EnumerateObject().Select(r => r.Name).Order());
     }
 }

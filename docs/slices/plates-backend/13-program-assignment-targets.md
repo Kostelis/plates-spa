@@ -46,7 +46,7 @@
 
 ### Deviations
 
-- **Known limitation (deferred, author 2026-12-05):** two simultaneous assignments for the same client can both insert the same new state row; the unique `(ClientId, ExerciseId)` index turns the second into a 500. Slice 15's concurrency token on the state row does not prevent this (it guards updates, not inserts). Not fixed now; a line goes into slice 15's doc so it is considered there.
+- **Known limitation (deferred, author 2026-12-05):** two simultaneous assignments for the same client can both insert the same new state row; the unique `(ClientId, ExerciseId)` index turns the second into a 500. Slice 15's concurrency token on the state row does not prevent this (it guards updates, not inserts). Not fixed now; a line goes into slice 15's doc so it is considered there. **Closed in slice 15** (author, 2026-12-05): both races answer 409 „Kliento programa ką tik pakeista. Bandykite dar kartą.“
 
 ### What was built
 

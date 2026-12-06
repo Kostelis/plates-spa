@@ -8,7 +8,7 @@ SaaS for gyms and personal coaches. A coach assigns strength training programs t
 
 A presentable prototype by the **lean path**: read `docs/roadmap.md` first. It lists what is in scope, what is deferred, each step's status and the decision log; keep it up to date when a step or slice changes status.
 
-**Now:** step 6 (Angular client): spec `docs/specs/2026-12-06-plates-client.md`; slices 01–05 in `docs/slices/plates-client/` (01 → 02 → 03; 04 after 01; 05 last), 01 (skeleton, generated client, login and role routing) next. Steps 1–5 are done; steps 1–2 cover every homework feature; `csharp-homework.md` (repo root, gitignored) lists them with their places. The full backend spec is `docs/specs/2026-10-26-plates-backend.md`; deferred items are marked there. Step 5 seeds the section 7 demo data at startup in Development (slice 17); the second progression scheme (section 4 check, slice 18) lives on branch `top-set-back-off-scheme`, never merged by design.
+**Now:** step 6 (Angular client): spec `docs/specs/2026-12-06-plates-client.md`; slices 01–05 in `docs/slices/plates-client/` (01 → 02 → 03; 04 after 01; 05 last); 01 (skeleton, generated client, login and role routing) done on branch `client-skeleton-login` (not merged); 02 and 04 next. Steps 1–5 are done; steps 1–2 cover every homework feature; `csharp-homework.md` (repo root, gitignored) lists them with their places. The full backend spec is `docs/specs/2026-10-26-plates-backend.md`; deferred items are marked there. Step 5 seeds the section 7 demo data at startup in Development (slice 17); the second progression scheme (section 4 check, slice 18) lives on branch `top-set-back-off-scheme`, never merged by design.
 
 ## Solution layout
 

@@ -1,0 +1,41 @@
+<section class="login">
+  <h1>Plates</h1>
+
+  @if (session.notice(); as notice) {
+    <p class="notice" role="status">{{ notice }}</p>
+  }
+
+  <form (submit)="submit($event)" novalidate>
+    <label for="email">El. paštas</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      autocomplete="username"
+      [value]="email()"
+      (input)="onEmailInput($event)"
+    />
+    @if (submitted() && email().trim() === '') {
+      <p class="field-error">Įveskite el. paštą</p>
+    }
+
+    <label for="password">Slaptažodis</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      [value]="password()"
+      (input)="onPasswordInput($event)"
+    />
+    @if (submitted() && password() === '') {
+      <p class="field-error">Įveskite slaptažodį</p>
+    }
+
+    <button type="submit" [disabled]="busy()">Prisijungti</button>
+
+    @if (error(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+  </form>
+</section>

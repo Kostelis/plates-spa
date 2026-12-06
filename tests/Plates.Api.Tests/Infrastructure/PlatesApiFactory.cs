@@ -47,6 +47,7 @@ public sealed class PlatesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
         builder.UseSetting("PlatformAdmin:Email", AdminEmail);
         builder.UseSetting("PlatformAdmin:Password", AdminPassword);
+        builder.UseSetting("DemoData:Password", "");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);

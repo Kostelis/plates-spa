@@ -25,6 +25,7 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
       PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
+      DemoData__Password: ${DEMO_PASSWORD:-}
     ports:
       - "8080:8080"
     depends_on:

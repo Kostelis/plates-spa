@@ -39,7 +39,7 @@ public static class WorkoutEndpoints
     /// Only the caller's active program and own states are read, so an exercise of another program counts as not in the
     /// program.
     /// </summary>
-    private static async Task<Results<Ok<WorkoutResponse>, Created<WorkoutResponse>, ProblemHttpResult>> Submit(
+    internal static async Task<Results<Ok<WorkoutResponse>, Created<WorkoutResponse>, ProblemHttpResult>> Submit(
         SubmitWorkoutRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine, TimeProvider timeProvider)
     {
         // Only clients hold LogWorkouts, and every client has a Gym and a user ID.

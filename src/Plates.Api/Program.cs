@@ -9,6 +9,7 @@ using Plates.Api.Admin;
 using Plates.Api.Catalogue;
 using Plates.Api.Clients;
 using Plates.Api.Data;
+using Plates.Api.Demo;
 using Plates.Api.Gyms;
 using Plates.Api.Invitations;
 using Plates.Api.Programs;
@@ -97,6 +98,7 @@ if (app.Environment.IsDevelopment())
 }
 
 await app.Services.EnsurePlatformAdminAsync();
+await app.Services.SeedDemoDataAsync();
 
 app.UseStatusCodePages();
 app.UseAuthentication();

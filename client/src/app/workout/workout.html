@@ -1,0 +1,97 @@
+<h1>Treniruotė</h1>
+
+@if (loadError(); as error) {
+  <p class="form-error" role="alert">{{ error }}</p>
+} @else if (result(); as saved) {
+  <section class="result">
+    <h2 class="result-title">Treniruotė išsaugota</h2>
+    @for (outcome of saved.exercises; track outcome.exerciseId) {
+      <article class="exercise">
+        <h3>{{ outcome.exerciseName }}</h3>
+        <p class="target">Kitas tikslas: {{ formatWeight(outcome.target) }}</p>
+        <p class="decision">
+          <span class="code code-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
+          {{ outcome.reason }}
+        </p>
+        <p>Nesėkmių iš eilės: {{ outcome.failureCount }}</p>
+        <p>
+          @if (outcome.record != null) {
+            Rekordas: {{ formatRecord(outcome.record) }}
+            @if (isNewRecord(outcome)) {
+              <strong class="new-record">Naujas rekordas!</strong>
+            }
+          } @else {
+            Rekordo dar nėra
+          }
+        </p>
+      </article>
+    }
+    <button type="button" (click)="newWorkout()">Nauja treniruotė</button>
+  </section>
+} @else if (targets(); as targets) {
+  @if (targets.length === 0) {
+    <p class="notice">Jums nepriskirta programa</p>
+  } @else {
+    <form (submit)="submit($event)" novalidate>
+      @for (entry of entries(); track entry.target.exerciseId; let e = $index) {
+        <article class="exercise">
+          <h2>{{ entry.target.exerciseName }}</h2>
+          <p class="plan">{{ plan(entry.target) }}</p>
+          <p class="target">Tikslas: {{ formatWeight(entry.target.target) }}</p>
+          <p class="record">
+            @if (entry.target.record != null) {
+              Rekordas: {{ formatRecord(entry.target.record) }}
+            } @else {
+              Rekordo dar nėra
+            }
+          </p>
+          <table class="sets">
+            <thead>
+              <tr>
+                <th scope="col">Serija</th>
+                <th scope="col">Svoris, kg</th>
+                <th scope="col">Pakartojimai</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of entry.rows; track $index; let s = $index) {
+                <tr>
+                  <th scope="row">{{ s + 1 }} serija</th>
+                  <td>
+                    <label class="visually-hidden" [for]="'weight-' + e + '-' + s">
+                      {{ entry.target.exerciseName }}, {{ s + 1 }} serija: svoris
+                    </label>
+                    <input
+                      [id]="'weight-' + e + '-' + s"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      [value]="row.weight"
+                      (input)="onWeightInput(e, s, $event)"
+                    />
+                  </td>
+                  <td>
+                    <label class="visually-hidden" [for]="'reps-' + e + '-' + s">
+                      {{ entry.target.exerciseName }}, {{ s + 1 }} serija: pakartojimai
+                    </label>
+                    <input
+                      [id]="'reps-' + e + '-' + s"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [value]="row.reps"
+                      (input)="onRepsInput(e, s, $event)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </article>
+      }
+      <button type="submit" [disabled]="saving()">Išsaugoti treniruotę</button>
+    </form>
+  }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

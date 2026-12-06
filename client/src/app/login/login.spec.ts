@@ -33,6 +33,7 @@ describe('Signing in', () => {
     expect(me.request.method).toBe('GET');
     expect(me.request.headers.get('Authorization')).toBe('Bearer client-token');
     await respond(app, me, clientMe);
+    app.http.expectOne('/api/me/targets');
     app.http.verify();
   });
 

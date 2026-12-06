@@ -1,0 +1,81 @@
+.exercise {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.exercise h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.2rem;
+}
+
+.exercise p {
+  margin: 0.15rem 0;
+}
+
+.plan,
+.record {
+  color: var(--muted);
+}
+
+.target {
+  font-weight: 600;
+}
+
+.sets {
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+}
+
+.sets th,
+.sets td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: left;
+}
+
+.sets thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sets tbody th {
+  font-weight: 400;
+}
+
+.sets input {
+  width: 6rem;
+}
+
+.result-title {
+  font-size: 1.3rem;
+}
+
+.code {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  font-weight: 700;
+  background: #eef4fb;
+}
+
+.code-Increase {
+  background: #e3f3e6;
+}
+
+.code-Limit {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.code-Failure,
+.code-Deload {
+  background: #fff4e0;
+}
+
+.new-record {
+  margin-left: 0.5rem;
+  color: #1e7a34;
+}

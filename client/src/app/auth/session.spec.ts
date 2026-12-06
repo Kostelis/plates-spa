@@ -103,6 +103,7 @@ describe('Session and role routing', () => {
     expect(reloaded.router.url).toBe('/workout');
     expect(visibleText(reloaded)).toContain('Mantas Klientas');
     expect(visibleText(reloaded)).toContain('Plates demonstracinis klubas');
+    reloaded.http.expectOne('/api/me/targets');
     reloaded.http.verify();
   });
 

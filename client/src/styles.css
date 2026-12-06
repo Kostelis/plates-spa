@@ -54,3 +54,16 @@ button:disabled {
   border-left: 4px solid var(--accent);
   background: #eef4fb;
 }
+
+/* Read by screen readers (and the tests' label lookup), not shown: e.g. each set input's full label. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

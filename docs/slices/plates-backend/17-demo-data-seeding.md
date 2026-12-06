@@ -4,7 +4,7 @@
 
 **Blocked by:** none (step 4 is merged).
 
-**Status:** done (branch `demo-seeding`, not merged)
+**Status:** done (merged)
 
 **Branch:** before any change, create `demo-seeding` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

@@ -120,18 +120,18 @@
               }
             </table>
             <div class="row-buttons">
-              <button type="button" [disabled]="saving() || entry.rows.length <= 1" (click)="removeRow(e)">
+              <button type="button" [disabled]="saving() || !canRemove(entry)" (click)="removeRow(e)">
                 Pašalinti seriją
               </button>
-              <button type="button" [disabled]="saving() || entry.rows.length >= entry.target.sets" (click)="addRow(e)">
+              <button type="button" [disabled]="saving() || !canAdd(entry)" (click)="addRow(e)">
                 Pridėti seriją
               </button>
             </div>
           }
-          @let errors = exerciseErrors(entry.target.exerciseId);
-          @if (errors.length > 0) {
+          @let exerciseProblems = exerciseErrors(entry.target.exerciseId);
+          @if (exerciseProblems.length > 0) {
             <ul class="errors exercise-errors" role="alert">
-              @for (error of errors; track $index) {
+              @for (error of exerciseProblems; track $index) {
                 <li>{{ error.message }}</li>
               }
             </ul>

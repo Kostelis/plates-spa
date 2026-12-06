@@ -64,6 +64,8 @@ export class Workout {
   protected readonly loadError = signal<string | null>(null);
   /** The form, reset from the Targets whenever they load; the rows are then edited in place. */
   protected readonly entries = linkedSignal(() => toEntries(this.targets() ?? []));
+  /** The exercises not skipped: the only ones the client checks look at and the only ones sent. */
+  protected readonly logged = computed(() => this.entries().filter((entry) => !entry.skipped));
   protected readonly saving = signal(false);
   protected readonly result = signal<WorkoutResponse | null>(null);
   /** The client checks' or the server's errors from the last submit; cleared by the next submit and by a reload. */
@@ -103,7 +105,7 @@ export class Workout {
   /** Removes the last row, down to one; the removed row's errors go with it. */
   protected removeRow(exercise: number): void {
     const entry = this.entries()[exercise];
-    if (entry.rows.length <= 1) {
+    if (!this.canRemove(entry)) {
       return;
     }
     const removed = entry.rows.length;
@@ -114,9 +116,19 @@ export class Workout {
   /** Adds a fresh row (the Target, empty reps), up to the planned count. */
   protected addRow(exercise: number): void {
     const entry = this.entries()[exercise];
-    if (entry.rows.length < entry.target.sets) {
+    if (this.canAdd(entry)) {
       this.updateEntry(exercise, { rows: [...entry.rows, freshRow(entry.target)] });
     }
+  }
+
+  /** At least one row stays. */
+  protected canRemove(entry: ExerciseEntry): boolean {
+    return entry.rows.length > 1;
+  }
+
+  /** No more rows than the planned sets. */
+  protected canAdd(entry: ExerciseEntry): boolean {
+    return entry.rows.length < entry.target.sets;
   }
 
   /** Skipping drops the exercise's errors; the rows stay as typed for an undo. */
@@ -143,14 +155,15 @@ export class Workout {
       return;
     }
 
-    // Old errors go first; the client checks only catch what would send a half-filled set, the rest is the server's.
-    const problems = check(this.entries());
+    // Clears the previous submit's errors; the client checks only catch what would send a half-filled set, the rest is
+    // the server's.
+    const problems = check(this.logged());
     this.errors.set(problems);
     if (problems.length > 0) {
       return;
     }
 
-    const logged = this.entries().filter((entry) => !entry.skipped);
+    const logged = this.logged();
     const sent: SentExercise[] = logged.map((entry) => ({ exerciseId: entry.target.exerciseId, sets: entry.rows.length }));
     this.saving.set(true);
     this.workouts
@@ -240,9 +253,8 @@ function parseReps(text: string): number | null {
   return /^-?\d+$/.test(trimmed) ? Number(trimmed) : null;
 }
 
-/** The client checks: at least one logged exercise, and in every logged row a weight and reps that can be sent. */
-function check(entries: ExerciseEntry[]): PlacedError[] {
-  const logged = entries.filter((entry) => !entry.skipped);
+/** The client checks on the logged exercises: at least one, and in every row a weight and reps that can be sent. */
+function check(logged: ExerciseEntry[]): PlacedError[] {
   if (logged.length === 0) {
     return [{ exerciseId: null, setNumber: null, message: LOG_ONE }];
   }

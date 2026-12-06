@@ -61,7 +61,7 @@ Branch `top-set-back-off-scheme`, cut from `main` at e2fad82. Never merged.
 ```
  src/Plates.Api/Program.cs                          |   1 +
  src/Plates.Engine/TopSetBackOffParameters.cs       | 105 +++++++++++
- src/Plates.Engine/TopSetBackOffScheme.cs           | 209 +++++++++++++++++++++
+ src/Plates.Engine/TopSetBackOffScheme.cs           | 211 +++++++++++++++++++++
  src/Plates.Engine/TopSetBackOffState.cs            |   7 +
  .../Infrastructure/TopSetBackOffTestApi.cs         |  36 ++++
  tests/Plates.Api.Tests/TopSetBackOffSchemeTests.cs | 160 ++++++++++++++++
@@ -70,7 +70,7 @@ Branch `top-set-back-off-scheme`, cut from `main` at e2fad82. Never merged.
  .../TopSetBackOffParameterCheckTests.cs            | 141 ++++++++++++++
  .../TopSetBackOffParametersTests.cs                |  49 +++++
  .../TopSetBackOffWorkoutTests.cs                   |  55 ++++++
- 11 files changed, 948 insertions(+)
+ 11 files changed, 950 insertions(+)
 ```
 
 - The only change to an existing file is one added line in `Program.cs`: `builder.Services.AddSingleton<IProgressionScheme, TopSetBackOffScheme>();`.

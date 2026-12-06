@@ -16,6 +16,8 @@ public sealed class TopSetBackOffScheme(RecordCalculator? records = null)
     private const string TopSet = "Sunkiausios serijos";
     private const string BackOff = "Lengvesnių serijų";
 
+    private const int TopSets = 1;
+
     /// <summary>
     /// Reads a coach's input strictly: numbers only as JSON numbers, no unknown properties (a typo is not a silently
     /// stored default), property names in any case.
@@ -100,7 +102,7 @@ public sealed class TopSetBackOffScheme(RecordCalculator? records = null)
         return errors;
     }
 
-    protected override int CountPlannedSets(TopSetBackOffParameters parameters) => 1 + parameters.BackOffSets;
+    protected override int CountPlannedSets(TopSetBackOffParameters parameters) => TopSets + parameters.BackOffSets;
 
     protected override Weight StartingTarget(TopSetBackOffParameters parameters) => parameters.StartingWeight;
 
@@ -114,7 +116,7 @@ public sealed class TopSetBackOffScheme(RecordCalculator? records = null)
         var baseWeight = topSet.Weight;
         var failed = log.Sets.Count < CountPlannedSets(parameters)
             || topSet.Reps < parameters.TopSetMinReps
-            || log.Sets.Skip(1).Any(set => set.Reps < parameters.BackOffMinReps);
+            || log.Sets.Skip(TopSets).Any(set => set.Reps < parameters.BackOffMinReps);
 
         if (failed)
         {

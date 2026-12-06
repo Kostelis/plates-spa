@@ -57,7 +57,7 @@ public static class WorkoutEndpoints
             return TypedResults.Ok(WorkoutResponse.From(saved));
         }
 
-        if (!TryRead(request, out var submitted, out var shapeError))
+        if (!TryRead(request, workoutId, out var submitted, out var shapeError))
         {
             return BadRequest(shapeError);
         }
@@ -114,10 +114,21 @@ public static class WorkoutEndpoints
                 ToWorkoutExercise(tenantId, position, exercise, result.Outcomes[exercise.ExerciseId]))],
         };
 
-        // The workout, its outcomes and every state change are saved together or not at all. The workout row goes first,
-        // in its own SaveChanges: a concurrent request with the same workout ID waits on the unique index and fails there
-        // before it touches any state, so it always gets the saved result, never the state's 409 (guard order, option 1).
-        // Disposed without a commit, the transaction rolls back.
+        return await SaveAsync(db, workout, result.Outcomes, states);
+    }
+
+    /// <summary>
+    /// Saves the workout with its outcomes and applies every outcome to its state, together or not at all: 201 when saved;
+    /// 200 with the saved result when a concurrent request saved the same workout ID first; 409 when a state changed since it
+    /// was read.
+    /// </summary>
+    private static async Task<Results<Ok<WorkoutResponse>, Created<WorkoutResponse>, ProblemHttpResult>> SaveAsync(
+        PlatesDbContext db, Workout workout, IReadOnlyDictionary<Guid, ProgressionOutcome> outcomes,
+        Dictionary<Guid, ClientExerciseState> states)
+    {
+        // The workout row goes first, in its own SaveChanges: a concurrent request with the same workout ID waits on the
+        // unique index and fails there before it touches any state, so it always gets the saved result, never the state's
+        // 409 (guard order, option 1). Disposed without a commit, the transaction rolls back.
         await using var transaction = await db.Database.BeginTransactionAsync();
         db.Workouts.Add(workout);
         try
@@ -134,13 +145,13 @@ public static class WorkoutEndpoints
             // transaction, so roll back first, then read the winner's workout.
             await transaction.RollbackAsync();
             db.ChangeTracker.Clear();
-            var winner = await FindSavedAsync(db, clientId, workoutId)
+            var winner = await FindSavedAsync(db, workout.ClientId, workout.ClientWorkoutId)
                 ?? throw new InvalidOperationException("The unique workout index was violated, but no saved workout was found.");
             return TypedResults.Ok(WorkoutResponse.From(winner));
         }
 
         // Skipped exercises have no outcome, so their states stay as they are.
-        foreach (var (exerciseId, outcome) in result.Outcomes)
+        foreach (var (exerciseId, outcome) in outcomes)
         {
             var state = states[exerciseId];
             state.Target = outcome.Target.Kg;
@@ -177,22 +188,18 @@ public static class WorkoutEndpoints
             .SingleOrDefaultAsync(w => w.ClientId == clientId && w.ClientWorkoutId == workoutId);
 
     /// <summary>
-    /// The request in a non-null form, or the text of its first missing value, so a missing weight is never saved as a real
-    /// 0 kg set. Every exercise ID is checked before any set; null sets count as no sets.
+    /// Checks the rest of the request shape (the workout ID is already checked): the request in a non-null form, or the
+    /// text of its first missing value, so a missing weight is never saved as a real 0 kg set. Every exercise ID is checked
+    /// before any set; null sets count as no sets.
     /// </summary>
     private static bool TryRead(
         SubmitWorkoutRequest request,
+        Guid workoutId,
         [NotNullWhen(true)] out SubmittedWorkout? submitted,
         [NotNullWhen(false)] out string? error)
     {
         submitted = null;
         error = null;
-
-        if (request.WorkoutId is not { } workoutId || workoutId == Guid.Empty)
-        {
-            error = WorkoutIdMissing;
-            return false;
-        }
 
         if (request.Date is not { } date)
         {

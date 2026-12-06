@@ -159,17 +159,18 @@ public class WorkoutResubmitTests(PlatesApiFactory factory)
     {
         var (gym, client) = await ClientWithProgramAsync();
         var workoutId = Guid.NewGuid();
+        const int Requests = 8;
 
         HttpResponseMessage[] responses;
-        using (factory.Gate.Arm(WorkoutInsert, 8))
+        using (factory.Gate.Arm(WorkoutInsert, Requests))
         {
-            responses = await InParallelAsync([.. Enumerable.Range(0, 8)
+            responses = await InParallelAsync([.. Enumerable.Range(0, Requests)
                 .Select(_ => (Func<Task<HttpResponseMessage>>)(() => SubmitAsync(client, workoutId, Today, (Squat, IncreaseSets))))]);
         }
 
         Assert.DoesNotContain(responses, r => r.StatusCode == HttpStatusCode.InternalServerError);
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
-        Assert.Equal(7, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(Requests - 1, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
         foreach (var response in responses)
         {
             var result = await ReadResultAsync(response);

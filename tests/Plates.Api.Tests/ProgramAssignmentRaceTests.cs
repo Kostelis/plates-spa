@@ -21,6 +21,9 @@ public class ProgramAssignmentRaceTests(PlatesApiFactory factory)
     private static readonly Guid Squat = CatalogueExercises.Squat;
     private static readonly Guid Bench = CatalogueExercises.BenchPress;
 
+    /// <summary>The squat's starting weight in each test's two programs, in program order.</summary>
+    private static readonly decimal[] SquatStarts = [60m, 80m];
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>The client has no state rows yet: both requests insert the same (client, exercise) rows.</summary>
@@ -29,7 +32,7 @@ public class ProgramAssignmentRaceTests(PlatesApiFactory factory)
     {
         var gym = await factory.SeedGymAsync();
         var coach = await factory.CreateClientForAsync(gym.Coach);
-        Guid[] programs = [await CreateProgramAsync(coach, 60m), await CreateProgramAsync(coach, 80m)];
+        Guid[] programs = [await CreateProgramAsync(coach, SquatStarts[0]), await CreateProgramAsync(coach, SquatStarts[1])];
 
         HttpResponseMessage[] responses;
         using (factory.Gate.Arm("INSERT INTO \"ExerciseStates\"", 2))
@@ -46,7 +49,7 @@ public class ProgramAssignmentRaceTests(PlatesApiFactory factory)
     {
         var gym = await factory.SeedGymAsync();
         var coach = await factory.CreateClientForAsync(gym.Coach);
-        Guid[] programs = [await CreateProgramAsync(coach, 60m), await CreateProgramAsync(coach, 80m)];
+        Guid[] programs = [await CreateProgramAsync(coach, SquatStarts[0]), await CreateProgramAsync(coach, SquatStarts[1])];
         Assert.Equal(HttpStatusCode.NoContent,
             (await coach.PutAsJsonAsync($"/clients/{gym.Client.Id}/program", new { programId = programs[0] }, Ct)).StatusCode);
 
@@ -81,7 +84,7 @@ public class ProgramAssignmentRaceTests(PlatesApiFactory factory)
         Assert.Contains(activeProgramId!.Value, assigned);
         var squat = await db.ExerciseStates.IgnoreQueryFilters().AsNoTracking()
             .SingleAsync(s => s.ClientId == clientId && s.ExerciseId == Squat, Ct);
-        Assert.Equal(activeProgramId == programs[0] ? 60m : 80m, squat.Target);
+        Assert.Equal(SquatStarts[Array.IndexOf(programs, activeProgramId.Value)], squat.Target);
     }
 
     /// <summary>Starts both assignments together, after both are ready; the responses are in program order.</summary>

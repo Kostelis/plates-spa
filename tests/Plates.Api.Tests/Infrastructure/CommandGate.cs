@@ -18,8 +18,8 @@ public sealed class CommandGate : DbCommandInterceptor
 
     /// <summary>
     /// Holds commands containing <paramref name="sqlFragment"/> until <paramref name="count"/> of them have arrived; a
-    /// command still waiting after 10 s throws, so a request that never arrives fails the test instead of hanging it.
-    /// Dispose the handle to disarm.
+    /// command still waiting after <see cref="Timeout"/> throws, so a request that never arrives fails the test instead
+    /// of hanging it. Dispose the handle to disarm.
     /// </summary>
     public IDisposable Arm(string sqlFragment, int count)
     {

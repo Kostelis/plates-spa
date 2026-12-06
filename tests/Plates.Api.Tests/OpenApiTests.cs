@@ -55,7 +55,7 @@ public class OpenApiTests(PlatesApiFactory factory)
     }
 
     [Fact]
-    public async Task OpenApiDocument_ListsTheWorkoutSubmitsResponses_200_201_400_409()
+    public async Task OpenApiDocument_ListsTheWorkoutSubmitResponses_200_201_400_409()
     {
         var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
 

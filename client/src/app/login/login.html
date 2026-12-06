@@ -13,7 +13,7 @@
       type="email"
       autocomplete="username"
       [value]="email()"
-      (input)="onInput('email', $event)"
+      (input)="onEmailInput($event)"
     />
     @if (submitted() && email().trim() === '') {
       <p class="field-error">Įveskite el. paštą</p>
@@ -26,7 +26,7 @@
       type="password"
       autocomplete="current-password"
       [value]="password()"
-      (input)="onInput('password', $event)"
+      (input)="onPasswordInput($event)"
     />
     @if (submitted() && password() === '') {
       <p class="field-error">Įveskite slaptažodį</p>

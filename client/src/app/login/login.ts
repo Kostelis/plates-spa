@@ -22,12 +22,17 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected onInput(target: 'email' | 'password', event: Event): void {
-    this[target].set((event.target as HTMLInputElement).value);
+  protected onEmailInput(event: Event): void {
+    this.email.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onPasswordInput(event: Event): void {
+    this.password.set((event.target as HTMLInputElement).value);
   }
 
   protected submit(event: Event): void {
     event.preventDefault();
+    this.session.clearNotice();
     this.submitted.set(true);
     this.error.set(null);
     const email = this.email().trim();
@@ -52,7 +57,10 @@ export class Login {
           void this.router.navigateByUrl(startPageFor(me.roles));
         },
         error: (error: unknown) => {
+          // A 401 on GET /me ends the half-begun session through the interceptor, which sets the expiry
+          // notice; the user never had a session, so only this attempt's error is shown.
           this.session.signOut();
+          this.session.clearNotice();
           this.busy.set(false);
           this.error.set(toPageError(error).message ?? UNREACHABLE);
         },

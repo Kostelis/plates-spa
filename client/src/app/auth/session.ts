@@ -29,8 +29,10 @@ export class Session {
   readonly user = computed(() => this.stored()?.user ?? null);
   readonly token = computed(() => this.stored()?.token ?? null);
 
-  /** Shown once on the login page after the session ended on its own. */
-  readonly notice = signal<string | null>(null);
+  private readonly noticeText = signal<string | null>(null);
+
+  /** Why the user is on the login page after the session ended on its own; cleared by the next attempt. */
+  readonly notice = this.noticeText.asReadonly();
 
   isExpired(): boolean {
     const stored = this.stored();
@@ -38,7 +40,7 @@ export class Session {
   }
 
   begin(token: string, expiresAt: string): void {
-    this.notice.set(null);
+    this.clearNotice();
     this.write({ token, expiresAt });
   }
 
@@ -56,7 +58,11 @@ export class Session {
 
   expire(): void {
     this.signOut();
-    this.notice.set(EXPIRED_NOTICE);
+    this.noticeText.set(EXPIRED_NOTICE);
+  }
+
+  clearNotice(): void {
+    this.noticeText.set(null);
   }
 
   private write(session: StoredSession): void {

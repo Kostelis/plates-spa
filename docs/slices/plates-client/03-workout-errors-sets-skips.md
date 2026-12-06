@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Client's workout page).
 
-**Status:** done on branch `client-workout-errors` (not merged)
+**Status:** done (merged, PR #25)
 
 **Branch:** before any change, create `client-workout-errors` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

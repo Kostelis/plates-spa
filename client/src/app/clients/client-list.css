@@ -1,0 +1,32 @@
+.clients {
+  border-collapse: collapse;
+  min-width: 32rem;
+}
+
+.clients th,
+.clients td {
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.clients thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.clients a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.muted,
+.loading {
+  color: var(--muted);
+}
+
+.stuck.attention {
+  font-weight: 700;
+  background: var(--warning-bg);
+}

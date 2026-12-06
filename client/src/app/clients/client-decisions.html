@@ -1,0 +1,37 @@
+<p class="back"><a routerLink="/clients">← Visi klientai</a></p>
+
+@let p = page();
+@if (p.state === 'error') {
+  <p class="form-error" role="alert">{{ p.message }}</p>
+} @else if (p.state === 'ready') {
+  @if (p.name) {
+    <h1>{{ p.name }}</h1>
+  }
+  @for (workout of p.workouts; track workout.workoutId) {
+    <section class="workout">
+      <h2><time [attr.datetime]="workout.date">{{ formatDay(workout.date) }}</time></h2>
+      @for (outcome of workout.exercises; track outcome.exerciseId) {
+        <article class="exercise" [class.attention]="outcome.code === Limit">
+          <h3>{{ outcome.exerciseName }}</h3>
+          <p class="target">Kitas tikslas: {{ formatWeight(outcome.target) }}</p>
+          <p class="decision">
+            <span class="code code-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
+            {{ outcome.reason }}
+          </p>
+          <p>Nesėkmių iš eilės: {{ outcome.failureCount }}</p>
+          <p>
+            @if (outcome.record != null) {
+              Rekordas: {{ formatRecord(outcome.record) }}
+            } @else {
+              Rekordo dar nėra
+            }
+          </p>
+        </article>
+      }
+    </section>
+  } @empty {
+    <p class="notice">Treniruočių dar nėra</p>
+  }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

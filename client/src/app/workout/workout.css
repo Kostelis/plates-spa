@@ -85,30 +85,7 @@
   font-size: 1.3rem;
 }
 
-.code {
-  display: inline-block;
-  margin-right: 0.5rem;
-  padding: 0 0.4rem;
-  border-radius: 3px;
-  font-weight: 700;
-  background: #eef4fb;
-}
-
-.code-Increase {
-  background: #e3f3e6;
-}
-
-.code-Limit {
-  background: #fdecea;
-  color: var(--danger);
-}
-
-.code-Failure,
-.code-Deload {
-  background: #fff4e0;
-}
-
 .new-record {
   margin-left: 0.5rem;
-  color: #1e7a34;
+  color: var(--success);
 }

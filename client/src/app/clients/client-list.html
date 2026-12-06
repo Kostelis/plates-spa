@@ -1,0 +1,30 @@
+<h1>Klientai</h1>
+
+@if (loadError(); as error) {
+  <p class="form-error" role="alert">{{ error }}</p>
+} @else if (clients(); as clients) {
+  @if (clients.length === 0) {
+    <p class="notice">Klientų dar nėra</p>
+  } @else {
+    <table class="clients">
+      <thead>
+        <tr>
+          <th scope="col">Klientas</th>
+          <th scope="col">Programa</th>
+          <th scope="col">Įstrigę pratimai</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (client of clients; track client.clientId) {
+          <tr>
+            <td><a [routerLink]="['/clients', client.clientId]">{{ client.displayName }}</a></td>
+            <td [class.muted]="!client.activeProgramName">{{ client.activeProgramName ?? 'Programa nepriskirta' }}</td>
+            <td class="stuck" [class.attention]="client.stuck > 0">{{ client.stuck }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

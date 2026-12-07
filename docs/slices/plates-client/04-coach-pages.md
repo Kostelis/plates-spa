@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Skeleton, generated client, login and role routing). Independent of 02–03.
 
-**Status:** done on branch `client-coach-pages` (not merged)
+**Status:** done (merged, PR #26)
 
 **Branch:** before any change, create `client-coach-pages` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

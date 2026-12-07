@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Workout errors, fewer sets and skipped exercises), 04 (Coach's client list and a client's decisions).
 
-**Status:** done on branch `client-compose-demo` (not merged)
+**Status:** done (merged, PR #27)
 
 **Branch:** before any change, create `client-compose-demo` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

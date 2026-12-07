@@ -30,7 +30,7 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 | 3 | Accounts and login | done (merged) | `docs/slices/plates-backend/07`–`11` |
 | 4 | Programs and workouts API | done (merged) | `docs/slices/plates-backend/12`–`16` |
 | 5 | Demonstration: demo data, second scheme branch | done: 17 merged (PR #21); 18 done on branch `top-set-back-off-scheme`, never merged by design (section 4 check) | `docs/slices/plates-backend/17`–`18` |
-| 6 | Angular client (lean pages) | done: spec `docs/specs/2026-12-06-plates-client.md`; 01–04 merged (PRs #23–#26); 05 done on branch `client-compose-demo` (not merged) | `docs/slices/plates-client/01`–`05` |
+| 6 | Angular client (lean pages) | done (merged): spec `docs/specs/2026-12-06-plates-client.md`; 01–05 merged (PRs #23–#27) | `docs/slices/plates-client/01`–`05` |
 
 Write a step's slices (`/to-slices`) when the step starts, not earlier. Update the Status column and link the slice files as they are written.
 

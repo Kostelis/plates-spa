@@ -33,7 +33,7 @@
   - `docker-compose.yml`: service `client`, `build.context: client`, `4200:80`, `depends_on: [api]`. No new `.env` entry.
 - **Headers.** `Host $http_host` (the API sees `localhost:4200`, the browser's address, instead of nginx's default `api:8080`), `X-Forwarded-For $remote_addr`, `X-Forwarded-Proto $scheme`. Nothing in the API depends on them today: `AllowedHosts` is `*`, there is no HTTPS redirection or forwarded-headers middleware, and invitation links come from `Invitations:BaseUrl`. `ng serve`'s proxy uses `changeOrigin`, so in development the API sees `localhost:8080`; this makes no difference.
 - **Line endings (author, 2026-12-06): every new file is CRLF in the working tree, nginx.conf included; no `.gitattributes`.** The repo has `core.autocrlf=true` (LF in the index). Proven: the built image holds `default.conf` with `\r\n` (checked with `od -c`), `docker compose run --rm --no-deps client nginx -t` reports "syntax is ok", and every curl check passes. nginx's parser treats CR as whitespace.
-- **Port 4200.** `ng serve` and the Compose client cannot both bind it. The README's "Client development" starts only `db` and `api` (`docker compose up --build db api`), and `docker compose stop client` frees the port when the whole stack is running.
+- **Port 4200.** `ng serve` and the Compose client cannot both bind it. The README's "Client development" starts only `db` and `api` (`docker compose up --build -d db api`), and `docker compose stop client` frees the port when the whole stack is running.
 - **Verified on the stack** (curl through nginx on :4200), first against the running stack, then after `docker compose down -v` (author-approved) and `docker compose up --build -d` from an empty volume:
   - `/` 200 `text/html` with `<app-root>`;
   - `/clients`, `/workout` and `/clients/00000000-0000-0000-0000-000000000000` 200 with `index.html`;
@@ -42,7 +42,7 @@
   - `/api/openapi/v1.json` 200, which proves the prefix is stripped.
 
   `/api` without a slash answers nginx's 301 to `/api/`; harmless. On the fresh volume the API log shows "Demo data seeded: coach treneris@plates.example, client klientas@plates.example" (`DEMO_PASSWORD` was checked through the log, without reading `.env`). The log's one `fail:` line is EF Core's first query of `__EFMigrationsHistory` on an empty database, before migrations create the table; expected.
-- **Browser walkthrough:** the author ran it on the fresh stack, 2026-12-06, all steps as expected.
+- The author ran the browser walkthrough on the fresh stack (2026-12-07); all steps as expected.
 - **README.** Projects table (`client/`), Prerequisites (Node 24, client development only), Run (the client on 4200, the `/api/` proxy, the restart line below), "Presenting the demo" rewritten as the browser flow, with the OpenAPI flow kept under "Through the API", "Build and test" (the client's `npm test` and `npm run build`), new "Client development" with "Regenerating the API client". The reset paragraph is unchanged. `client/README.md` (CLI boilerplate) untouched (author).
 - **Known limit (author, 2026-12-06):** nginx resolves `api` once at startup. If only the `api` container is recreated (new IP), `/api/` answers 502 until `docker compose restart client`; the README says so in one line. A `resolver` with a variable `proxy_pass` would fix it, but it complicates the prefix stripping.
 - **No tests added** (configuration only; the curl checks cover it).

@@ -11,6 +11,9 @@ public static class GymEndpoints
     public static void MapGymEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/gym", GetGym).WithTags("Gym").RequirePermission(Permission.ViewPlanUsage);
+
+        // The owner's client invitation form is the only use, so it shares that form's gate (author's decision 2026-12-08).
+        app.MapGet("/coaches", GetCoaches).WithTags("Gym").RequirePermission(Permission.InviteCoaches);
     }
 
     /// <summary>The caller's Gym with its Plan and client usage; the count goes through the gym filter only.</summary>
@@ -24,6 +27,14 @@ public static class GymEndpoints
             .SingleAsync();
 
         return TypedResults.Ok(GymUsageResponse.From(gym));
+    }
+
+    /// <summary>The caller's Gym's coaches, an owner who is also a coach included, in Lithuanian name order.</summary>
+    private static async Task<Ok<CoachResponse[]>> GetCoaches(PlatesDbContext db)
+    {
+        var coaches = await GymCoaches.Of(db).Select(c => new CoachResponse(c.Id, c.DisplayName)).ToListAsync();
+
+        return TypedResults.Ok(coaches.OrderBy(c => c.DisplayName, LithuanianOrder.Names).ThenBy(c => c.Id).ToArray());
     }
 }
 

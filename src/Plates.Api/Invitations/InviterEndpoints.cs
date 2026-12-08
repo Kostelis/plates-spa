@@ -11,6 +11,9 @@ public static class InviterEndpoints
 {
     public const string RoleCannotBeInvited = "Šios rolės kviesti negalima";
     public const string OnlyPendingCanBeRevoked = "Atšaukti galima tik laukiantį kvietimą";
+    public const string CoachOnlyForClient = "Trenerį galima nurodyti tik kviečiant klientą";
+    public const string ChooseCoach = "Pasirinkite trenerį";
+    public const string CoachNotFound = "Treneris nerastas";
 
     /// <summary>Maps onto the <c>/invitations</c> group, which has no auth convention: each endpoint sets its own.</summary>
     internal static void MapInviterEndpoints(this RouteGroupBuilder invitations)
@@ -25,9 +28,12 @@ public static class InviterEndpoints
         $"Pasiekta plano klientų riba ({limit}). Norėdami pakviesti daugiau klientų, pakeiskite planą.";
 
     /// <summary>
-    /// A new Invitation into the caller's Gym (from the JWT only); the body carries just the role. Order: a role that
-    /// cannot be invited → 400; a role the caller's permissions do not cover → 403; for a client, the Plan's client
-    /// limit reached → 400; then the insert.
+    /// A new Invitation into the caller's Gym (from the JWT only); the body carries the role and, for a client, the
+    /// client's coach. Order (spec, step 7 "Owner invitations for clients"): a role that cannot be invited → 400; a role
+    /// the caller's permissions do not cover → 403; a <c>coachId</c> for another role → 400; the client's coach
+    /// (another coach chosen by a coach who is not an owner → 403; none chosen by an owner without the coach role → 400);
+    /// that coach not a coach of the Gym → 400; the Plan's client limit
+    /// reached → 400; then the insert.
     /// </summary>
     private static async Task<Results<Created<InvitationLinkResponse>, ValidationProblem, ForbidHttpResult, ProblemHttpResult>> Create(
         CreateInvitationRequest request, GymContext gymContext, PlatesDbContext db, InvitationIssuer invitationIssuer,
@@ -42,6 +48,38 @@ public static class InviterEndpoints
         if (!RolePermissions.For(gymContext.Roles).Grants(required))
         {
             return TypedResults.Forbid();
+        }
+
+        if (request.CoachId is not null && role != Roles.Client)
+        {
+            return CoachIdProblem(CoachOnlyForClient);
+        }
+
+        Guid? coachId = null;
+        if (role == Roles.Client)
+        {
+            var callerId = gymContext.UserId ?? throw new InvalidOperationException("An inviter without a user ID passed the permission check.");
+            var callerIsCoach = gymContext.Roles.Contains(Roles.Coach);
+
+            // A coach who is not an owner does not assign clients to other coaches.
+            if (callerIsCoach && !gymContext.Roles.Contains(Roles.Owner) && request.CoachId is { } other && other != callerId)
+            {
+                return TypedResults.Forbid();
+            }
+
+            // An owner without the coach role must choose; a caller who is a coach is the coach unless they choose another.
+            if (!callerIsCoach && request.CoachId is null)
+            {
+                return CoachIdProblem(ChooseCoach);
+            }
+
+            coachId = request.CoachId ?? callerId;
+
+            // Through the gym filter: another Gym's user is not found, exactly like a missing user or a non-coach.
+            if (!await GymCoaches.Of(db).AnyAsync(c => c.Id == coachId))
+            {
+                return CoachIdProblem(CoachNotFound);
+            }
         }
 
         var tenantId = TenantIdOf(gymContext);
@@ -59,6 +97,7 @@ public static class InviterEndpoints
         }
 
         var (invitation, link) = invitationIssuer.Issue(tenantId, [role!], gymContext.UserId);
+        invitation.CoachId = coachId;
         db.Invitations.Add(invitation);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -66,6 +105,9 @@ public static class InviterEndpoints
         // No Location header: there is no single-Invitation endpoint to point to.
         return TypedResults.Created((string?)null, link);
     }
+
+    private static ValidationProblem CoachIdProblem(string message) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["coachId"] = [message] });
 
     /// <summary>
     /// Locks the caller's Gym row (<c>FOR UPDATE</c>, held until the caller's transaction commits or rolls back) and
@@ -115,6 +157,10 @@ public static class InviterEndpoints
                 i.Roles,
                 // Read through the gym filter: the administrator (no Gym) is never found, so their Invitations show null.
                 db.Users.Where(u => u.Id == i.InvitedById).Select(u => new InviterResponse(u.Id, u.DisplayName)).SingleOrDefault(),
+                // The client's coach, as accepting will set it (Invitation.CoachId, else the inviter); null for other roles.
+                i.Roles.Contains(Roles.Client)
+                    ? db.Users.Where(u => u.Id == (i.CoachId ?? i.InvitedById)).Select(u => new InviterResponse(u.Id, u.DisplayName)).SingleOrDefault()
+                    : null,
                 i.CreatedAt,
                 i.ExpiresAt))
             .ToArrayAsync();
@@ -149,11 +195,17 @@ public static class InviterEndpoints
         gymContext.TenantId ?? throw new InvalidOperationException("An inviter without a Gym passed the permission check.");
 }
 
-/// <summary>No Gym field: the Gym comes only from the caller's JWT.</summary>
-public sealed record CreateInvitationRequest(string? Role);
+/// <summary>
+/// No Gym field: the Gym comes only from the caller's JWT. <see cref="CoachId"/>, only with the client role, is the
+/// client's coach: required from an owner without the coach role, else the caller by default.
+/// </summary>
+public sealed record CreateInvitationRequest(string? Role, Guid? CoachId = null);
 
-/// <summary>A listed Invitation; <see cref="InvitedBy"/> is null when the administrator created it.</summary>
+/// <summary>
+/// A listed Invitation; <see cref="InvitedBy"/> is null when the administrator created it, <see cref="Coach"/> is the
+/// client's coach of a client Invitation and null for other roles.
+/// </summary>
 public sealed record InvitationResponse(
-    Guid Id, string[] Roles, InviterResponse? InvitedBy, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
+    Guid Id, string[] Roles, InviterResponse? InvitedBy, InviterResponse? Coach, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
 
 public sealed record InviterResponse(Guid Id, string DisplayName);

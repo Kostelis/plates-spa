@@ -18,7 +18,7 @@ public static class AccountEndpoints
     public static void MapAccountEndpoints(this IEndpointRouteBuilder app)
     {
         var accounts = app.MapGroup("").WithTags("Accounts");
-        accounts.MapPost("/auth/login", Login).AllowAnonymous();
+        accounts.MapPost("/auth/login", Login).AllowAnonymous().ProducesProblem(StatusCodes.Status401Unauthorized);
         accounts.MapGet("/me", Me).RequireAuthorization();
     }
 

@@ -311,6 +311,12 @@ export class ProgramsClient {
             result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProgramResponse;
             return _observableOf(result201);
             }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RequestErrorsProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -438,7 +444,7 @@ export class WorkoutsClient {
         } else if (status === 400) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RequestErrorsProblemDetails;
             return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 409) {
@@ -514,6 +520,12 @@ export class AccountsClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as LoginResponse;
             return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1263,6 +1275,15 @@ export enum DecisionCode {
     Deload = "Deload",
 }
 
+export interface ErrorItem {
+    exerciseIndex?: number | undefined;
+    exerciseId?: string | undefined;
+    setNumber?: number | undefined;
+    message: string;
+
+    [key: string]: any;
+}
+
 export interface GymResponse {
     id: string;
     name: string;
@@ -1394,6 +1415,17 @@ export interface ProgramResponse {
     name: string;
     createdAt: string;
     exercises: ProgramExerciseResponse[];
+
+    [key: string]: any;
+}
+
+export interface RequestErrorsProblemDetails {
+    type?: string | undefined;
+    title?: string | undefined;
+    status?: number | undefined;
+    detail?: string | undefined;
+    instance?: string | undefined;
+    errors?: ErrorItem[];
 
     [key: string]: any;
 }

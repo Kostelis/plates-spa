@@ -72,8 +72,11 @@ public static class ProgramEndpoints
     /// program is looked up first, so a foreign or missing one is a 404 whatever the body. Kept exercises keep every
     /// client's state; an added exercise, or a kept one whose scheme key changed, starts again for every client whose
     /// active program this is, as on assignment (the Record stays); a removed one leaves the states as they are. The
-    /// exercise rows are deleted and inserted again, all in one SaveChanges. When a concurrent edit, assignment or
-    /// workout wrote first, nothing is saved and the answer is 409.
+    /// exercise rows are deleted and inserted again, all in one transaction. The answer is 409, with nothing saved, when
+    /// a concurrent edit of the program saved first (its DELETE of the same rows affects 0 rows, or its rows trip a
+    /// program-exercise index) or a concurrent assignment or workout wrote one of the started states first (the state
+    /// index or token). A concurrent assignment of this program never interleaves with the edit: the program row lock
+    /// makes one wait for the other, so the assigned client gets every exercise.
     /// </summary>
     internal static async Task<Results<Ok<ProgramResponse>, ProblemHttpResult>> Update(
         Guid programId, CreateProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine)
@@ -103,8 +106,15 @@ public static class ProgramEndpoints
         var started = exercises
             .Where(e => !keptSchemes.TryGetValue(e.ExerciseId, out var schemeKey) || schemeKey != e.SchemeKey)
             .ToList();
+
+        // The lock is the transaction's first statement and holds until the commit or the rollback on dispose. FOR KEY
+        // SHARE blocks an assignment's FOR UPDATE of this program, so no client joins the program between this read of
+        // its clients and the commit, but not another edit, which still fails at the DELETE below (author's decision
+        // 2026-12-09).
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Programs" WHERE "Id" = {program.Id} FOR KEY SHARE""");
         var clientIds = await db.Users.Where(u => u.ActiveProgramId == program.Id).Select(u => u.Id).ToListAsync();
-        await AssignmentEndpoints.StartExercisesAsync(db, engine, tenantId, clientIds, started);
+        await ExerciseStarts.StartAsync(db, engine, tenantId, clientIds, started);
 
         // Tracked deletes, not ExecuteDelete: a concurrent edit's DELETE then affects 0 rows and fails the save.
         program.Name = name;
@@ -112,10 +122,11 @@ public static class ProgramEndpoints
         program.Exercises.Clear();
         program.Exercises.AddRange(exercises);
 
-        // One SaveChanges is one transaction: the program, its exercises and every started state together or not at all.
+        // One transaction: the program, its exercises and every started state together or not at all.
         try
         {
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (Exception e) when (e is DbUpdateConcurrencyException
                                       or DbUpdateException

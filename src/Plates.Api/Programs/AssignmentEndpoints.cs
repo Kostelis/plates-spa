@@ -29,7 +29,10 @@ public static class AssignmentEndpoints
     /// Makes the program the client's one active program. Every exercise of it starts again: Target = starting weight,
     /// fresh scheme state; an existing Record stays. Rows of exercises not in the program are left as they are. A foreign
     /// client or program (another Gym, another coach) gets exactly the response of a missing one; the client is checked first.
-    /// When a concurrent assignment or workout wrote the same states first, nothing is saved and the answer is 409.
+    /// When a concurrent assignment or workout wrote the same states first, nothing is saved and the answer is 409. The
+    /// program row is locked while its exercises are read and the states written, so a concurrent edit of the program
+    /// either finishes first (and this assignment starts the edited exercises) or waits and then starts its added
+    /// exercises for this client too.
     /// </summary>
     internal static async Task<Results<NoContent, ProblemHttpResult>> Assign(
         Guid clientId, AssignProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine)
@@ -50,21 +53,27 @@ public static class AssignmentEndpoints
             return TypedResults.Problem(detail: ClientNotFound, statusCode: StatusCodes.Status404NotFound);
         }
 
-        var program = await db.Programs
-            .Include(p => p.Exercises)
-            .SingleOrDefaultAsync(p => p.Id == programId && p.CoachId == coachId);
+        var program = await db.Programs.SingleOrDefaultAsync(p => p.Id == programId && p.CoachId == coachId);
         if (program is null)
         {
             return TypedResults.Problem(detail: ProgramNotFound, statusCode: StatusCodes.Status404NotFound);
         }
 
-        await StartExercisesAsync(db, engine, tenantId, [clientId], program.Exercises);
+        // The lock is the transaction's first statement and holds until the commit or the rollback on dispose. An edit
+        // of this program takes FOR KEY SHARE before it reads the clients on the program, so the two wait for each other
+        // (author's decision 2026-12-09). The exercises are read only once the lock is held.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Programs" WHERE "Id" = {program.Id} FOR UPDATE""");
+        await db.Entry(program).Collection(p => p.Exercises).LoadAsync();
+
+        await ExerciseStarts.StartAsync(db, engine, tenantId, [clientId], program.Exercises);
         client.ActiveProgramId = program.Id;
 
-        // One SaveChanges is one transaction: the active program and every state change together or not at all.
+        // One transaction: the active program and every state change together or not at all.
         try
         {
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (Exception e) when (e is DbUpdateConcurrencyException
                                       or DbUpdateException
@@ -127,48 +136,6 @@ public static class AssignmentEndpoints
                     state.Record);
             })
             .ToArray());
-    }
-
-    /// <summary>
-    /// Starts every given exercise again for every given client, as assignment does: Target = starting weight, fresh
-    /// scheme state; an existing Record stays. A missing state row is added. Only changes the tracked entities; the
-    /// caller saves them. Program editing uses it for added exercises.
-    /// </summary>
-    internal static async Task StartExercisesAsync(
-        PlatesDbContext db, ProgressionEngine engine, Guid tenantId,
-        IReadOnlyCollection<Guid> clientIds, IReadOnlyCollection<TrainingProgramExercise> exercises)
-    {
-        if (clientIds.Count == 0 || exercises.Count == 0)
-        {
-            return;
-        }
-
-        var exerciseIds = exercises.Select(e => e.ExerciseId).ToList();
-        var states = await db.ExerciseStates
-            .Where(s => clientIds.Contains(s.ClientId) && exerciseIds.Contains(s.ExerciseId))
-            .ToDictionaryAsync(s => (s.ClientId, s.ExerciseId));
-
-        foreach (var exercise in exercises)
-        {
-            var start = engine.Start(ToEngine(exercise));
-            foreach (var clientId in clientIds)
-            {
-                if (!states.TryGetValue((clientId, exercise.ExerciseId), out var state))
-                {
-                    state = new ClientExerciseState
-                    {
-                        TenantId = tenantId,
-                        ClientId = clientId,
-                        ExerciseId = exercise.ExerciseId,
-                        SchemeState = "",
-                    };
-                    db.ExerciseStates.Add(state);
-                }
-
-                state.Target = start.Target.Kg;
-                state.SchemeState = start.SchemeState.GetRawText();
-            }
-        }
     }
 
     /// <summary>A stored program exercise as the engine's input; the workout endpoint uses it too.</summary>

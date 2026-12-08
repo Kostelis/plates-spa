@@ -6,8 +6,9 @@ namespace Plates.Api.Tests.Infrastructure;
 /// <summary>
 /// Makes parallel requests really race: while armed, every database command whose text contains the armed SQL fragment
 /// waits until the armed number of commands has reached it, so every request has done its reads before any of them
-/// writes. Commands after the release pass straight through. Tests in the API collection run one at a time, so an
-/// armed gate never holds another test's commands.
+/// writes. <see cref="Hold"/> instead keeps such commands waiting until the test releases them. Commands after the
+/// release pass straight through. Tests in the API collection run one at a time, so an armed gate never holds another
+/// test's commands.
 /// </summary>
 public sealed class CommandGate : DbCommandInterceptor
 {
@@ -21,7 +22,7 @@ public sealed class CommandGate : DbCommandInterceptor
     /// command still waiting after <see cref="Timeout"/> throws, so a request that never arrives fails the test instead
     /// of hanging it. Dispose the handle to disarm.
     /// </summary>
-    public IDisposable Arm(string sqlFragment, int count)
+    public Handle Arm(string sqlFragment, int count)
     {
         lock (_lock)
         {
@@ -30,11 +31,18 @@ public sealed class CommandGate : DbCommandInterceptor
                 throw new InvalidOperationException("The gate is already armed.");
             }
 
-            _armed = new Armed(sqlFragment, count);
+            var armed = new Armed(sqlFragment, count);
+            _armed = armed;
+            return new Handle(this, armed);
         }
-
-        return new Disarm(this);
     }
+
+    /// <summary>
+    /// Holds every command containing <paramref name="sqlFragment"/> until <see cref="Handle.Release"/> or Dispose;
+    /// <see cref="Handle.Arrived"/> completes when the first one reaches the gate. A command still waiting after
+    /// <see cref="Timeout"/> throws, as with <see cref="Arm"/>.
+    /// </summary>
+    public Handle Hold(string sqlFragment) => Arm(sqlFragment, int.MaxValue);
 
     public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
@@ -60,6 +68,7 @@ public sealed class CommandGate : DbCommandInterceptor
                 return;
             }
 
+            armed.FirstArrived.TrySetResult();
             if (++armed.Arrived >= armed.Count)
             {
                 armed.Release.TrySetResult();
@@ -78,7 +87,7 @@ public sealed class CommandGate : DbCommandInterceptor
         }
     }
 
-    private sealed class Armed(string sqlFragment, int count)
+    internal sealed class Armed(string sqlFragment, int count)
     {
         public string SqlFragment { get; } = sqlFragment;
 
@@ -87,16 +96,36 @@ public sealed class CommandGate : DbCommandInterceptor
         public int Arrived { get; set; }
 
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource FirstArrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    private sealed class Disarm(CommandGate gate) : IDisposable
+    /// <summary>An armed gate: dispose it to disarm, which also releases any command still waiting.</summary>
+    public sealed class Handle : IDisposable
     {
+        private readonly CommandGate _gate;
+        private readonly Armed _armed;
+
+        internal Handle(CommandGate gate, Armed armed)
+        {
+            _gate = gate;
+            _armed = armed;
+        }
+
+        /// <summary>Completes when the first matching command reaches the gate.</summary>
+        public Task Arrived => _armed.FirstArrived.Task;
+
+        /// <summary>Lets every waiting matching command, and every later one, pass.</summary>
+        public void Release() => _armed.Release.TrySetResult();
+
         public void Dispose()
         {
-            lock (gate._lock)
+            lock (_gate._lock)
             {
-                gate._armed = null;
+                _gate._armed = null;
             }
+
+            Release();
         }
     }
 }

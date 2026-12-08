@@ -123,7 +123,8 @@ public static class InvitationEndpoints
             DisplayName = name,
             TenantId = invitation.TenantId,
             // A client's coach is the one on the Invitation, else the inviter: Invitations created before CoachId
-            // existed (step 7 spec, owner invitations for clients).
+            // existed (step 7 spec, owner invitations for clients). Same rule as the coach in InviterEndpoints.List
+            // (CoachId ?? InvitedById, client Invitations only): keep the two alike.
             CoachId = invitation.Roles.Contains(Roles.Client) ? invitation.CoachId ?? invitation.InvitedById : null,
         };
         try

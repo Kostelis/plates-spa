@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plates.Api.Accounts;
@@ -78,7 +79,7 @@ public class ClientInvitationTests(PlatesApiFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Http.HttpValidationProblemDetails>(Ct);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
         Assert.Equal(["Pasirinkite trenerį"], problem!.Errors["coachId"]);
         Assert.Equal(0, await CountInvitationsAsync(gym.Id));
     }

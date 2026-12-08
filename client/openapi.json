@@ -1235,7 +1235,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/InviterResponse"
+                "$ref": "#/components/schemas/CoachResponse"
               }
             ]
           },

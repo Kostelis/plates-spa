@@ -32,8 +32,7 @@ public static class InviterEndpoints
     /// client's coach. Order (spec, step 7 "Owner invitations for clients"): a role that cannot be invited → 400; a role
     /// the caller's permissions do not cover → 403; a <c>coachId</c> for another role → 400; the client's coach
     /// (another coach chosen by a coach who is not an owner → 403; none chosen by an owner without the coach role → 400);
-    /// that coach not a coach of the Gym → 400; the Plan's client limit
-    /// reached → 400; then the insert.
+    /// that coach not a coach of the Gym → 400; the Plan's client limit reached → 400; then the insert.
     /// </summary>
     private static async Task<Results<Created<InvitationLinkResponse>, ValidationProblem, ForbidHttpResult, ProblemHttpResult>> Create(
         CreateInvitationRequest request, GymContext gymContext, PlatesDbContext db, InvitationIssuer invitationIssuer,
@@ -158,8 +157,9 @@ public static class InviterEndpoints
                 // Read through the gym filter: the administrator (no Gym) is never found, so their Invitations show null.
                 db.Users.Where(u => u.Id == i.InvitedById).Select(u => new InviterResponse(u.Id, u.DisplayName)).SingleOrDefault(),
                 // The client's coach, as accepting will set it (Invitation.CoachId, else the inviter); null for other roles.
+                // Same rule as in InvitationEndpoints.Accept (CoachId ?? InvitedById, client Invitations only): keep the two alike.
                 i.Roles.Contains(Roles.Client)
-                    ? db.Users.Where(u => u.Id == (i.CoachId ?? i.InvitedById)).Select(u => new InviterResponse(u.Id, u.DisplayName)).SingleOrDefault()
+                    ? db.Users.Where(u => u.Id == (i.CoachId ?? i.InvitedById)).Select(u => new CoachResponse(u.Id, u.DisplayName)).SingleOrDefault()
                     : null,
                 i.CreatedAt,
                 i.ExpiresAt))
@@ -206,6 +206,6 @@ public sealed record CreateInvitationRequest(string? Role, Guid? CoachId = null)
 /// client's coach of a client Invitation and null for other roles.
 /// </summary>
 public sealed record InvitationResponse(
-    Guid Id, string[] Roles, InviterResponse? InvitedBy, InviterResponse? Coach, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
+    Guid Id, string[] Roles, InviterResponse? InvitedBy, CoachResponse? Coach, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
 
 public sealed record InviterResponse(Guid Id, string DisplayName);

@@ -34,7 +34,7 @@
 - Rules 2–6 sit inline in `InviterEndpoints.Create`, in the spec's order, before the Plan limit check (rule 7, unchanged). The caller's roles come from the JWT; the chosen coach is looked up through the gym filter, the caller included, so an owner without the coach role who sends their own ID gets „Treneris nerastas“.
 - `GymCoaches.Of(db)` (new, `src/Plates.Api/Gyms/GymCoaches.cs`) is the one "coach of the caller's Gym" query, used by the check and by `GET /coaches`.
 - `GET /coaches` returns `CoachResponse` (`id`, `displayName`, the `/me` coach shape), sorted in memory in Lithuanian order. The `lt-LT` comparer moved from `CatalogueEndpoints` into `src/Plates.Api/LithuanianOrder.cs`, shared by both lists (review finding).
-- `CreateInvitationRequest` gains `CoachId` (optional); `InvitationResponse` gains `Coach` (`InviterResponse`, between `InvitedBy` and `CreatedAt`), `CoachId ?? InvitedById` for client Invitations.
+- `CreateInvitationRequest` gains `CoachId` (optional); `InvitationResponse` gains `Coach` (`CoachResponse`, the `GET /coaches` item, between `InvitedBy` and `CreatedAt`), `CoachId ?? InvitedById` for client Invitations; that rule is written in the accept and the list, each with a comment pointing at the other (review, author's decision: no shared helper, no backfill).
 - `InvitationIssuer.Issue` is unchanged; `Create` sets `CoachId` on the issued Invitation, so test seeding through the issuer still produces Invitations without `CoachId` (the pre-migration case).
 - Migration `20261208215411_AddInvitationCoach`: nullable `CoachId`, index, FK `Restrict`; `has-pending-model-changes` reports none.
 

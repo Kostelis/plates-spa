@@ -1386,7 +1386,7 @@ export interface InvitationResponse {
     id: string;
     roles: string[];
     invitedBy: InviterResponse | undefined;
-    coach: InviterResponse | undefined;
+    coach: CoachResponse | undefined;
     createdAt: string;
     expiresAt: string;
 

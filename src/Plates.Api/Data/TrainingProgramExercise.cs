@@ -9,6 +9,12 @@ public class TrainingProgramExercise : IGymOwned
 {
     public const int MaxSchemeKeyLength = 50;
 
+    /// <summary>The unique (program, position) index; a unique violation on it is caught by name.</summary>
+    public const string ProgramPositionIndex = "IX_ProgramExercises_ProgramId_Position";
+
+    /// <summary>The unique (program, exercise) index; a unique violation on it is caught by name.</summary>
+    public const string ProgramExerciseIndex = "IX_ProgramExercises_ProgramId_ExerciseId";
+
     public Guid Id { get; set; }
 
     public Guid TenantId { get; set; }

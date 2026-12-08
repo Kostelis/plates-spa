@@ -58,30 +58,7 @@ public static class AssignmentEndpoints
             return TypedResults.Problem(detail: ProgramNotFound, statusCode: StatusCodes.Status404NotFound);
         }
 
-        var exerciseIds = program.Exercises.Select(e => e.ExerciseId).ToList();
-        var states = await db.ExerciseStates
-            .Where(s => s.ClientId == clientId && exerciseIds.Contains(s.ExerciseId))
-            .ToDictionaryAsync(s => s.ExerciseId);
-
-        foreach (var exercise in program.Exercises)
-        {
-            var start = engine.Start(ToEngine(exercise));
-            if (!states.TryGetValue(exercise.ExerciseId, out var state))
-            {
-                state = new ClientExerciseState
-                {
-                    TenantId = tenantId,
-                    ClientId = clientId,
-                    ExerciseId = exercise.ExerciseId,
-                    SchemeState = "",
-                };
-                db.ExerciseStates.Add(state);
-            }
-
-            state.Target = start.Target.Kg;
-            state.SchemeState = start.SchemeState.GetRawText();
-        }
-
+        await StartExercisesAsync(db, engine, tenantId, [clientId], program.Exercises);
         client.ActiveProgramId = program.Id;
 
         // One SaveChanges is one transaction: the active program and every state change together or not at all.
@@ -150,6 +127,48 @@ public static class AssignmentEndpoints
                     state.Record);
             })
             .ToArray());
+    }
+
+    /// <summary>
+    /// Starts every given exercise again for every given client, as assignment does: Target = starting weight, fresh
+    /// scheme state; an existing Record stays. A missing state row is added. Only changes the tracked entities; the
+    /// caller saves them. Program editing uses it for added exercises.
+    /// </summary>
+    internal static async Task StartExercisesAsync(
+        PlatesDbContext db, ProgressionEngine engine, Guid tenantId,
+        IReadOnlyCollection<Guid> clientIds, IReadOnlyCollection<TrainingProgramExercise> exercises)
+    {
+        if (clientIds.Count == 0 || exercises.Count == 0)
+        {
+            return;
+        }
+
+        var exerciseIds = exercises.Select(e => e.ExerciseId).ToList();
+        var states = await db.ExerciseStates
+            .Where(s => clientIds.Contains(s.ClientId) && exerciseIds.Contains(s.ExerciseId))
+            .ToDictionaryAsync(s => (s.ClientId, s.ExerciseId));
+
+        foreach (var exercise in exercises)
+        {
+            var start = engine.Start(ToEngine(exercise));
+            foreach (var clientId in clientIds)
+            {
+                if (!states.TryGetValue((clientId, exercise.ExerciseId), out var state))
+                {
+                    state = new ClientExerciseState
+                    {
+                        TenantId = tenantId,
+                        ClientId = clientId,
+                        ExerciseId = exercise.ExerciseId,
+                        SchemeState = "",
+                    };
+                    db.ExerciseStates.Add(state);
+                }
+
+                state.Target = start.Target.Kg;
+                state.SchemeState = start.SchemeState.GetRawText();
+            }
+        }
     }
 
     /// <summary>A stored program exercise as the engine's input; the workout endpoint uses it too.</summary>

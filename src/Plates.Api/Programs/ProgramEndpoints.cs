@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Plates.Api.Accounts;
 using Plates.Api.Data;
 using Plates.Api.Errors;
@@ -8,7 +9,7 @@ using Plates.Engine;
 
 namespace Plates.Api.Programs;
 
-/// <summary>A coach's programs: create one, list the own ones (author's decision C, 2026-12-05).</summary>
+/// <summary>A coach's programs: create one, edit one, list the own ones (author's decision C, 2026-12-05).</summary>
 public static class ProgramEndpoints
 {
     public const string NameRequired = "Programos pavadinimas negali būti tuščias";
@@ -16,6 +17,7 @@ public static class ProgramEndpoints
     public const string ExerciseNotInCatalogue = "Pratimo nėra kataloge";
     public const string ExerciseRepeated = "Pratimas programoje nurodytas kelis kartus";
     public const string UnknownScheme = "Nežinoma progresijos schema";
+    public const string ProgramEdited = "Programa ką tik pakeista. Bandykite dar kartą.";
 
     public static readonly string NameTooLong = $"Programos pavadinimas negali būti ilgesnis nei {TrainingProgram.MaxNameLength} simbolių";
 
@@ -24,6 +26,10 @@ public static class ProgramEndpoints
         var programs = app.MapGroup("/programs").WithTags("Programs").RequirePermission(Permission.ManagePrograms);
         programs.MapPost("", Create)
             .Produces<RequestErrorsProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json");
+        programs.MapPut("/{programId:guid}", Update)
+            .Produces<RequestErrorsProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         programs.MapGet("", List);
     }
 
@@ -39,23 +45,8 @@ public static class ProgramEndpoints
         var tenantId = gymContext.TenantId ?? throw new InvalidOperationException("A caller without a Gym passed the permission check.");
         var coachId = gymContext.UserId ?? throw new InvalidOperationException("A caller without a user ID passed the permission check.");
 
-        var name = request.Name?.Trim() ?? "";
-        var entries = request.Exercises ?? [];
-        var errors = CheckProgram(name, entries);
-
         var catalogue = await CatalogueNamesAsync(db);
-        var seen = new HashSet<Guid>();
-        var exercises = new List<TrainingProgramExercise>();
-        for (var index = 0; index < entries.Length; index++)
-        {
-            var (exerciseErrors, exercise) = CheckExercise(index, entries[index], catalogue, seen, engine, tenantId);
-            errors.AddRange(exerciseErrors);
-            if (exercise is not null)
-            {
-                exercises.Add(exercise);
-            }
-        }
-
+        var (name, exercises, errors) = CheckRequest(request, catalogue, engine, tenantId);
         if (errors.Count > 0)
         {
             return RequestErrors.Problem(errors);
@@ -74,6 +65,102 @@ public static class ProgramEndpoints
 
         // No Location header: there is no single-program endpoint to point to.
         return TypedResults.Created((string?)null, ProgramResponse.From(program, catalogue));
+    }
+
+    /// <summary>
+    /// The caller's (the creator coach's) program takes the body's name and exercises, checked as on creation; the
+    /// program is looked up first, so a foreign or missing one is a 404 whatever the body. Kept exercises keep every
+    /// client's state; an added exercise, or a kept one whose scheme key changed, starts again for every client whose
+    /// active program this is, as on assignment (the Record stays); a removed one leaves the states as they are. The
+    /// exercise rows are deleted and inserted again, all in one SaveChanges. When a concurrent edit, assignment or
+    /// workout wrote first, nothing is saved and the answer is 409.
+    /// </summary>
+    internal static async Task<Results<Ok<ProgramResponse>, ProblemHttpResult>> Update(
+        Guid programId, CreateProgramRequest request, GymContext gymContext, PlatesDbContext db, ProgressionEngine engine)
+    {
+        // Only gym users hold ManagePrograms, and every gym user has a Gym and a user ID.
+        var tenantId = gymContext.TenantId ?? throw new InvalidOperationException("A caller without a Gym passed the permission check.");
+        var coachId = gymContext.UserId ?? throw new InvalidOperationException("A caller without a user ID passed the permission check.");
+
+        // The gym filter hides other Gyms' programs; the coach check another coach's.
+        var program = await db.Programs
+            .Include(p => p.Exercises)
+            .SingleOrDefaultAsync(p => p.Id == programId && p.CoachId == coachId);
+        if (program is null)
+        {
+            return TypedResults.Problem(detail: AssignmentEndpoints.ProgramNotFound, statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var catalogue = await CatalogueNamesAsync(db);
+        var (name, exercises, errors) = CheckRequest(request, catalogue, engine, tenantId);
+        if (errors.Count > 0)
+        {
+            return RequestErrors.Problem(errors);
+        }
+
+        // A changed scheme key counts as removed and added: the old scheme state JSON does not fit the new scheme.
+        var keptSchemes = program.Exercises.ToDictionary(e => e.ExerciseId, e => e.SchemeKey);
+        var started = exercises
+            .Where(e => !keptSchemes.TryGetValue(e.ExerciseId, out var schemeKey) || schemeKey != e.SchemeKey)
+            .ToList();
+        var clientIds = await db.Users.Where(u => u.ActiveProgramId == program.Id).Select(u => u.Id).ToListAsync();
+        await AssignmentEndpoints.StartExercisesAsync(db, engine, tenantId, clientIds, started);
+
+        // Tracked deletes, not ExecuteDelete: a concurrent edit's DELETE then affects 0 rows and fails the save.
+        program.Name = name;
+        db.ProgramExercises.RemoveRange(program.Exercises);
+        program.Exercises.Clear();
+        program.Exercises.AddRange(exercises);
+
+        // One SaveChanges is one transaction: the program, its exercises and every started state together or not at all.
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (Exception e) when (e is DbUpdateConcurrencyException
+                                      or DbUpdateException
+                                      {
+                                          InnerException: PostgresException
+                                          {
+                                              SqlState: PostgresErrorCodes.UniqueViolation,
+                                              ConstraintName: TrainingProgramExercise.ProgramPositionIndex
+                                                  or TrainingProgramExercise.ProgramExerciseIndex
+                                                  or ClientExerciseState.ClientExerciseIndex,
+                                          },
+                                      })
+        {
+            // A concurrent edit deleted these exercise rows first or inserted its own, or a concurrent assignment or
+            // workout wrote one of these states first. Nothing was saved.
+            return TypedResults.Problem(detail: ProgramEdited, statusCode: StatusCodes.Status409Conflict);
+        }
+
+        return TypedResults.Ok(ProgramResponse.From(program, catalogue));
+    }
+
+    /// <summary>
+    /// Checks a create or edit body. Every error is returned at once: the program's first, then each exercise's in list
+    /// order. With no errors, returns the trimmed name and the program exercises to store.
+    /// </summary>
+    private static (string Name, List<TrainingProgramExercise> Exercises, List<RequestError> Errors) CheckRequest(
+        CreateProgramRequest request, IReadOnlyDictionary<Guid, string> catalogue, ProgressionEngine engine, Guid tenantId)
+    {
+        var name = request.Name?.Trim() ?? "";
+        var entries = request.Exercises ?? [];
+        var errors = CheckProgram(name, entries);
+
+        var seen = new HashSet<Guid>();
+        var exercises = new List<TrainingProgramExercise>();
+        for (var index = 0; index < entries.Length; index++)
+        {
+            var (exerciseErrors, exercise) = CheckExercise(index, entries[index], catalogue, seen, engine, tenantId);
+            errors.AddRange(exerciseErrors);
+            if (exercise is not null)
+            {
+                exercises.Add(exercise);
+            }
+        }
+
+        return (name, exercises, errors);
     }
 
     /// <summary>The errors of the whole program: its (trimmed) name and an empty exercise list.</summary>
@@ -162,7 +249,7 @@ public static class ProgramEndpoints
         db.Exercises.ToDictionaryAsync(e => e.Id, e => e.Name);
 }
 
-/// <summary>No Gym or coach field: both come only from the caller's JWT.</summary>
+/// <summary>The body of creating and of editing a program. No Gym or coach field: both come only from the caller's JWT.</summary>
 public sealed record CreateProgramRequest(string? Name, ProgramExerciseRequest?[]? Exercises);
 
 /// <summary>

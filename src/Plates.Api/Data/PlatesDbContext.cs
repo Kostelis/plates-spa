@@ -85,8 +85,8 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             exercise.ToTable("ProgramExercises");
             exercise.Property(e => e.SchemeKey).HasMaxLength(TrainingProgramExercise.MaxSchemeKeyLength);
             exercise.Property(e => e.Parameters).HasColumnType("jsonb");
-            exercise.HasIndex(e => new { e.ProgramId, e.ExerciseId }).IsUnique();
-            exercise.HasIndex(e => new { e.ProgramId, e.Position }).IsUnique();
+            exercise.HasIndex(e => new { e.ProgramId, e.ExerciseId }).IsUnique().HasDatabaseName(TrainingProgramExercise.ProgramExerciseIndex);
+            exercise.HasIndex(e => new { e.ProgramId, e.Position }).IsUnique().HasDatabaseName(TrainingProgramExercise.ProgramPositionIndex);
             exercise.HasOne<Gym>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             exercise.HasOne<Exercise>().WithMany().HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
         });

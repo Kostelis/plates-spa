@@ -104,6 +104,30 @@ public class OpenApiTests(PlatesApiFactory factory)
     }
 
     [Fact]
+    public async Task OpenApiDocument_ListsTheProgramEditResponses_200_400_404_409()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(document);
+        var responses = json.RootElement.GetProperty("paths").GetProperty("/programs/{programId}").GetProperty("put").GetProperty("responses");
+        Assert.Equal(["200", "400", "404", "409"], responses.EnumerateObject().Select(r => r.Name).Order());
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_DocumentsTheProgramEdit400ErrorsList()
+    {
+        var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        using var json = JsonDocument.Parse(document);
+        var root = json.RootElement;
+        var problem = ProblemSchema(root, "/programs/{programId}", "400", "put");
+        var errors = Resolve(root, problem.GetProperty("properties").GetProperty("errors"));
+        Assert.Contains("array", TypeNames(errors));
+        var item = Resolve(root, errors.GetProperty("items"));
+        Assert.Contains("exerciseIndex", item.GetProperty("properties").EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
     public async Task OpenApiDocument_DocumentsLogin401AsProblemDetails()
     {
         var document = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
@@ -116,10 +140,10 @@ public class OpenApiTests(PlatesApiFactory factory)
         Assert.True(properties.TryGetProperty("detail", out _));
     }
 
-    /// <summary>The resolved <c>application/problem+json</c> schema of a POST response.</summary>
-    private static JsonElement ProblemSchema(JsonElement root, string path, string status)
+    /// <summary>The resolved <c>application/problem+json</c> schema of a response (a POST's by default).</summary>
+    private static JsonElement ProblemSchema(JsonElement root, string path, string status, string method = "post")
     {
-        var response = root.GetProperty("paths").GetProperty(path).GetProperty("post").GetProperty("responses").GetProperty(status);
+        var response = root.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("responses").GetProperty(status);
         return Resolve(root, response.GetProperty("content").GetProperty("application/problem+json").GetProperty("schema"));
     }
 

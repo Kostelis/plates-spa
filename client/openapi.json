@@ -34,6 +34,33 @@
         ]
       }
     },
+    "/coaches": {
+      "get": {
+        "tags": [
+          "Gym"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoachResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/exercises": {
       "get": {
         "tags": [
@@ -921,6 +948,13 @@
               "null",
               "string"
             ]
+          },
+          "coachId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -1169,6 +1203,7 @@
           "id",
           "roles",
           "invitedBy",
+          "coach",
           "createdAt",
           "expiresAt"
         ],
@@ -1191,6 +1226,16 @@
               },
               {
                 "$ref": "#/components/schemas/InviterResponse"
+              }
+            ]
+          },
+          "coach": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CoachResponse"
               }
             ]
           },

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plates.Api.Accounts;
@@ -67,16 +68,19 @@ public class ClientInvitationTests(PlatesApiFactory factory)
         Assert.Equal(now.AddDays(7), stored.ExpiresAt);
     }
 
+    /// <summary>Replaces the former 403 test (step 7 slice 02, author's consent 2026-12-08): the owner now invites clients for a chosen coach.</summary>
     [Fact]
-    public async Task Create_ClientRole_ByOwnerWithoutCoachRole_Returns403()
+    public async Task Create_ClientRole_ByOwnerWithoutCoachRole_WithoutCoachId_Returns400()
     {
         var gym = await factory.SeedGymAsync();
         var owner = await factory.CreateClientForAsync(gym.Owner);
 
         var response = await owner.PostAsJsonAsync("/invitations", new { role = "client" }, Ct);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct);
+        Assert.Equal(["Pasirinkite trenerį"], problem!.Errors["coachId"]);
         Assert.Equal(0, await CountInvitationsAsync(gym.Id));
     }
 

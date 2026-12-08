@@ -12,7 +12,7 @@ public enum Permission
     /// <summary>Invite coaches into the own Gym (owner).</summary>
     InviteCoaches = 2,
 
-    /// <summary>Invite clients into the own Gym (coach).</summary>
+    /// <summary>Invite clients into the own Gym (coach for themselves; owner for a chosen coach of the Gym).</summary>
     InviteClients = 4,
 
     /// <summary>See the own Gym's Plan and client count (owner).</summary>

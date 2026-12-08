@@ -306,6 +306,9 @@ namespace Plates.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CoachId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -333,6 +336,8 @@ namespace Plates.Api.Data.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CoachId");
 
                     b.HasIndex("InvitedById");
 
@@ -684,6 +689,11 @@ namespace Plates.Api.Data.Migrations
 
             modelBuilder.Entity("Plates.Api.Data.Invitation", b =>
                 {
+                    b.HasOne("Plates.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Plates.Api.Data.User", null)
                         .WithMany()
                         .HasForeignKey("InvitedById")

@@ -6,7 +6,7 @@ public static class RolePermissions
     private static readonly Dictionary<string, Permission> ByRole = new()
     {
         [Roles.PlatformAdmin] = Permission.ManageGyms,
-        [Roles.Owner] = Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue,
+        [Roles.Owner] = Permission.InviteCoaches | Permission.InviteClients | Permission.ViewPlanUsage | Permission.ViewCatalogue,
         [Roles.Coach] = Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms
             | Permission.ViewClientProgress,
         [Roles.Client] = Permission.ViewCatalogue | Permission.ViewOwnTargets | Permission.LogWorkouts,

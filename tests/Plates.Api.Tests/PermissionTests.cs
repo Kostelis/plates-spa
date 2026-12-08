@@ -6,7 +6,8 @@ public class PermissionTests
 {
     [Theory]
     [InlineData("platform-admin", Permission.ManageGyms)]
-    [InlineData("owner", Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue)]
+    // InviteClients follows from step 7 slice 02 (owner gains InviteClients, author's consent 2026-12-08).
+    [InlineData("owner", Permission.InviteCoaches | Permission.ViewPlanUsage | Permission.ViewCatalogue | Permission.InviteClients)]
     [InlineData("coach", Permission.InviteClients | Permission.ManagePrograms | Permission.ViewCatalogue | Permission.AssignPrograms | Permission.ViewClientProgress)]
     [InlineData("client", Permission.ViewCatalogue | Permission.ViewOwnTargets | Permission.LogWorkouts)]
     public void EachRoleGetsItsFlags(string role, Permission expected)
@@ -45,6 +46,7 @@ public class PermissionTests
         const Permission inviteAnyone = Permission.InviteCoaches | Permission.InviteClients;
 
         Assert.True(RolePermissions.For(["owner", "coach"]).Grants(inviteAnyone));
-        Assert.False(RolePermissions.For(["owner"]).Grants(inviteAnyone));
+        // Follows from step 7 slice 02 (owner gains InviteClients, author's consent 2026-12-08).
+        Assert.False(RolePermissions.For(["owner"]).Grants(Permission.InviteCoaches | Permission.ManagePrograms));
     }
 }

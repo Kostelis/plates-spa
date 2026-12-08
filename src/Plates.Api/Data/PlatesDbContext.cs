@@ -60,6 +60,7 @@ public class PlatesDbContext(DbContextOptions<PlatesDbContext> options, GymConte
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.HasOne<Gym>().WithMany().HasForeignKey(i => i.TenantId).OnDelete(DeleteBehavior.Restrict);
             invitation.HasOne<User>().WithMany().HasForeignKey(i => i.InvitedById).OnDelete(DeleteBehavior.Restrict);
+            invitation.HasOne<User>().WithMany().HasForeignKey(i => i.CoachId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Exercise>(exercise =>

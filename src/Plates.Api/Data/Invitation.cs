@@ -22,6 +22,12 @@ public class Invitation : IGymOwned
     /// <summary>Who created the Invitation; null for the platform administrator.</summary>
     public Guid? InvitedById { get; set; }
 
+    /// <summary>
+    /// The coach a client Invitation's invitee gets: the coach the owner chose, or the inviting coach. Null for other
+    /// roles, and for client Invitations created before this column existed, whose coach is <see cref="InvitedById"/>.
+    /// </summary>
+    public Guid? CoachId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset ExpiresAt { get; set; }

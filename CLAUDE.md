@@ -8,7 +8,7 @@ SaaS for gyms and personal coaches. A coach assigns strength training programs t
 
 A presentable prototype by the **lean path**: read `docs/roadmap.md` first. It lists what is in scope, what is deferred, each step's status and the decision log; keep it up to date when a step or slice changes status.
 
-**Now:** step 6 (Angular client): spec `docs/specs/2026-12-06-plates-client.md`; slices 01–05 in `docs/slices/plates-client/` (01 → 02 → 03; 04 after 01; 05 last); 01–05 merged (PRs #23–#27), so step 6 is done. Steps 1–5 are done too; steps 1–2 cover every homework feature; `csharp-homework.md` (repo root, gitignored) lists them with their places. The full backend spec is `docs/specs/2026-10-26-plates-backend.md`; deferred items are marked there. Step 5 seeds the section 7 demo data at startup in Development (slice 17); the second progression scheme (section 4 check, slice 18) lives on branch `top-set-back-off-scheme`, never merged by design.
+**Now:** step 7 (close the gaps to the design document): spec `docs/specs/2026-12-08-plates-step7.md`; slices 01–11 in `docs/slices/plates-step7/` (01 first; 02 and 03 after 01; 04 after 01; 05–08 after 04, 07 also after 02; 09 after 03 and 08; 10 after 08; 11 last); none started. Step 6 (Angular client, spec `docs/specs/2026-12-06-plates-client.md`, slices in `docs/slices/plates-client/`) is done, merged (PRs #23–#27). Steps 1–5 are done too; steps 1–2 cover every homework feature; `csharp-homework.md` (repo root, gitignored) lists them with their places. The full backend spec is `docs/specs/2026-10-26-plates-backend.md`; deferred items are marked there. Step 5 seeds the section 7 demo data at startup in Development (slice 17); the second progression scheme (section 4 check, slice 18) lives on branch `top-set-back-off-scheme`, never merged by design.
 
 ## Solution layout
 
@@ -34,6 +34,7 @@ Follows section 7 of the design document, trimmed by the lean path (`docs/roadma
 5. **Demonstration.** Demo data with the section 7 scenario; the second progression scheme on a separate branch (section 4).
 
 6. **Angular client.** Skeleton, NSwag-generated API client, the lean pages listed in `docs/roadmap.md`. Needs its own spec first.
+7. **Close the gaps to the design document.** The pages the lean path deferred (program creation and assignment, owner and coach invitations with plan usage, accepting an invitation, administrator gyms and plans), owner invitations for clients with a chosen coach, program editing (`PUT /programs/{id}`), and OpenAPI cleanup for NSwag. Spec: `docs/specs/2026-12-08-plates-step7.md`.
 
 ## Clarified rules
 

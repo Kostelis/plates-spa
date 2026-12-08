@@ -1,0 +1,34 @@
+# 02: Owner invites clients for a chosen coach
+
+**What to build:** an owner, also one without the coach role, invites a client for a coach of their Gym; the client's coach is the chosen coach. `POST /invitations` takes an optional `coachId`, the Invitation stores it, accepting uses it, the list shows it, and `GET /coaches` gives the owner's form its dropdown. Changes account decision 1 (author, 2026-12-08). Spec: `docs/specs/2026-12-08-plates-step7.md`, "Owner invitations for clients".
+
+**Blocked by:** 01 (the document is regenerated after it).
+
+**Status:** not started
+
+**Branch:** before any change, create `step7-owner-client-invitations` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
+
+- [ ] No new NuGet package; the migration uses the existing `dotnet-ef` tool.
+- [ ] Tests first, shown to the author and approved before implementation:
+  - owner without the coach role, `coachId` of a Gym coach → 201; stored `CoachId` is that coach; accepting gives the client that `CoachId`;
+  - owner without the coach role, no `coachId` → 400 „Pasirinkite trenerį“ (key `coachId`), nothing stored (**replaces** `Create_ClientRole_ByOwnerWithoutCoachRole_Returns403`; consent given 2026-12-08);
+  - owner who is also a coach, no `coachId` → the coach is the owner; with another Gym coach's ID → that coach;
+  - coach (not owner): no `coachId` or the own ID → 201 with the caller as coach; another coach's ID → 403, nothing stored;
+  - `coachId` with `role = coach` → 400 „Trenerį galima nurodyti tik kviečiant klientą“;
+  - `coachId` of a missing user, a client, an owner without the coach role → 400 „Treneris nerastas“;
+  - **gym isolation:** `coachId` of another Gym's coach → the same 400 „Treneris nerastas“, nothing stored in either Gym;
+  - a client Invitation without `CoachId` (inserted directly, as before the migration) still gives the inviter as the client's coach on accept;
+  - the Plan's client limit applies to an owner's client Invitation as to a coach's;
+  - `GET /invitations` shows `coach` (`id`, `displayName`) for client Invitations (falls back to the inviter when `CoachId` is null), null for coach Invitations;
+  - `GET /coaches` (owner): the Gym's coaches, owner-coach included, in Lithuanian name order; a coach and a client get 403, the administrator 403; **gym isolation:** another Gym's coaches never appear.
+- [ ] `RolePermissions`: the owner role gains `InviteClients`. Check order in `Create` as listed in the spec (rules 1–7).
+- [ ] `Invitation.CoachId` (nullable, FK to users, `Restrict`) and one migration; `has-pending-model-changes` reports none afterwards.
+- [ ] Accept: `CoachId = invitation.CoachId ?? invitation.InvitedById` for a client Invitation.
+- [ ] `GET /coaches` (tag `Gym`, `InviteCoaches`), through the gym filter only.
+- [ ] Every approved test other than the one above stays unchanged; if another must change, stop and ask.
+- [ ] Regenerate the client snapshot and generated file (`npm run generate:api`); `npm test` and `npm run build` still pass.
+- [ ] `dotnet build`, `dotnet test`. Update the roadmap row; summarize and ask the author before committing; show what will be committed.
+
+## Implementation notes
+
+(Filled in while the slice is built.)

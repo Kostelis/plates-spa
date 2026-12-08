@@ -27,7 +27,7 @@ public static class WorkoutEndpoints
         app.MapPost("/workouts", Submit)
             .WithTags("Workouts")
             .RequirePermission(Permission.LogWorkouts)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces<RequestErrorsProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 

@@ -22,7 +22,8 @@ public static class ProgramEndpoints
     public static void MapProgramEndpoints(this IEndpointRouteBuilder app)
     {
         var programs = app.MapGroup("/programs").WithTags("Programs").RequirePermission(Permission.ManagePrograms);
-        programs.MapPost("", Create);
+        programs.MapPost("", Create)
+            .Produces<RequestErrorsProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json");
         programs.MapGet("", List);
     }
 

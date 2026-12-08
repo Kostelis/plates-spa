@@ -1,5 +1,6 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import {
+  ErrorItem,
   ProgramsClient,
   TargetResponse,
   WorkoutOutcomeResponse,
@@ -7,7 +8,7 @@ import {
   WorkoutsClient,
   WorkoutSetRequest,
 } from '../api/plates-api';
-import { ApiErrorItem, PageError, toPageError, UNREACHABLE } from '../api/api-errors';
+import { PageError, toPageError, UNREACHABLE } from '../api/api-errors';
 import { decisionLabel } from '../shared/decision-labels';
 import { localDateTimeWithOffset } from '../shared/local-time';
 import { formatKg, formatRecord, formatWeight, parseWeight } from '../shared/weight';
@@ -288,7 +289,7 @@ function place(error: PageError, sent: SentExercise[]): PlacedError[] {
  * its exercise ID. An exercise not on the form goes above the form, a set number with no row under its exercise, so no
  * error is lost. The API's text is kept as received.
  */
-function placeItem(item: ApiErrorItem, sent: SentExercise[]): PlacedError {
+function placeItem(item: ErrorItem, sent: SentExercise[]): PlacedError {
   const exercise =
     item.exerciseIndex != null ? sent[item.exerciseIndex] : sent.find((s) => s.exerciseId === item.exerciseId);
   if (exercise === undefined) {

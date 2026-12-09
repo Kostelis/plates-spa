@@ -10,7 +10,7 @@ export interface PageError {
 
 export const UNREACHABLE = 'Nepavyko susisiekti su serveriu. Bandykite dar kartą.';
 
-const statusesWithDetail = [400, 401, 404, 409];
+const statusesWithDetail = [400, 401, 404, 409, 410];
 
 /** Turns what the generated client throws into what pages show; texts from the API are passed on unchanged. */
 export function toPageError(error: unknown): PageError {

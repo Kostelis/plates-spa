@@ -4,12 +4,15 @@ import { roleGuard, startUrl } from './auth/guards';
 import { ClientDecisions } from './clients/client-decisions';
 import { ClientList } from './clients/client-list';
 import { Gym } from './gym/gym';
+import { AcceptInvitation } from './invite/accept-invitation';
 import { Login } from './login/login';
 import { ProgramList } from './programs/program-list';
 import { Workout } from './workout/workout';
 
 export const routes: Routes = [
   { path: 'login', component: Login, title: 'Prisijungimas · Plates' },
+  // Public, no guard: the invitee may be signed out, signed in as someone else, or have an expired session.
+  { path: 'invite/:token', component: AcceptInvitation, title: 'Kvietimas · Plates' },
   { path: 'workout', component: Workout, canActivate: [roleGuard('client')], runGuardsAndResolvers: 'always', title: 'Treniruotė · Plates' },
   { path: 'clients', component: ClientList, canActivate: [roleGuard('coach')], runGuardsAndResolvers: 'always', title: 'Klientai · Plates' },
   { path: 'clients/:clientId', component: ClientDecisions, canActivate: [roleGuard('coach')], runGuardsAndResolvers: 'always', title: 'Kliento sprendimai · Plates' },

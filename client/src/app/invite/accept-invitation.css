@@ -1,0 +1,32 @@
+.accept {
+  max-width: 24rem;
+  margin: 3rem auto;
+}
+
+.roles,
+.expiry {
+  margin: 0.2rem 0;
+  color: var(--muted);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+label {
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+button {
+  margin-top: 1rem;
+}

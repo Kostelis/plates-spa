@@ -67,7 +67,7 @@
                 <td>{{ invitation.coach?.displayName ?? '' }}</td>
                 <td><time [attr.datetime]="invitation.expiresAt">{{ formatExpiry(invitation.expiresAt) }}</time></td>
                 <td>
-                  <button type="button" [disabled]="revoking() !== null" (click)="revoke(invitation)">Atšaukti</button>
+                  <button type="button" [disabled]="revoking()" (click)="revoke(invitation)">Atšaukti</button>
                 </td>
               </tr>
             }

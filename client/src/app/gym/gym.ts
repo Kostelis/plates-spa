@@ -1,14 +1,13 @@
 import { formatDate } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { catchError, EMPTY, Observable, startWith, Subject, switchMap } from 'rxjs';
-import { ApiException, CoachResponse, GymClient, GymUsageResponse, InvitationResponse, InvitationsClient } from '../api/plates-api';
+import { ApiException, CoachResponse, CreateInvitationRequest, GymClient, GymUsageResponse, InvitationResponse, InvitationsClient } from '../api/plates-api';
 import { messageOf, toPageError, UNREACHABLE } from '../api/api-errors';
 import { Session } from '../auth/session';
 import { InvitationLink } from '../shared/invitation-link';
 import { planLabel } from '../shared/plans';
+import { roleName } from '../shared/roles';
 import { APP_LOCALE } from '../../locale';
-
-const roleNames: Record<string, string> = { client: 'Klientas', coach: 'Treneris', owner: 'Savininkas' };
 
 /** The link just issued, with the box's label for its role. */
 interface IssuedLink {
@@ -50,8 +49,8 @@ export class Gym {
   protected readonly coachErrors = signal<string[]>([]);
   protected readonly issued = signal<IssuedLink | null>(null);
 
-  /** The Invitation whose revoke is waiting for the API; every „Atšaukti“ is disabled meanwhile. */
-  protected readonly revoking = signal<string | null>(null);
+  /** A revoke is waiting for the API; every „Atšaukti“ is disabled meanwhile. */
+  protected readonly revoking = signal(false);
   protected readonly revokeError = signal<string | null>(null);
 
   protected readonly planLabel = planLabel;
@@ -108,7 +107,7 @@ export class Gym {
   }
 
   protected roleText(invitation: InvitationResponse): string {
-    return invitation.roles.map((role) => roleNames[role] ?? role).join(', ');
+    return invitation.roles.map(roleName).join(', ');
   }
 
   protected formatExpiry(expiresAt: string): string {
@@ -130,9 +129,10 @@ export class Gym {
     this.invite(coachId === '' ? { role: 'client' } : { role: 'client', coachId }, 'Kliento kvietimo nuoroda');
   }
 
-  private invite(body: { role: string; coachId?: string }, label: string): void {
+  private invite(body: CreateInvitationRequest, label: string): void {
     this.busy.set(true);
     this.inviteError.set(null);
+    this.revokeError.set(null);
     this.coachErrors.set([]);
     this.issued.set(null);
     this.invitationsApi.invitationsPOST(body).subscribe({
@@ -152,15 +152,15 @@ export class Gym {
   }
 
   protected revoke(invitation: InvitationResponse): void {
-    this.revoking.set(invitation.id);
+    this.revoking.set(true);
     this.revokeError.set(null);
     this.invitationsApi.invitationsDELETE(invitation.id).subscribe({
       next: () => {
-        this.revoking.set(null);
+        this.revoking.set(false);
         this.reload();
       },
       error: (error: unknown) => {
-        this.revoking.set(null);
+        this.revoking.set(false);
         this.revokeError.set(messageOf(toPageError(error)));
         // Already accepted, revoked or expired elsewhere (400), or gone (404): the row is out of date.
         if (error instanceof ApiException && (error.status === 400 || error.status === 404)) {

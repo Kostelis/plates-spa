@@ -30,6 +30,7 @@
 - **Row errors follow the row:** each row has a key; a 400 item's `exerciseIndex` is mapped to the key of the row sent at that index, so moving a row keeps its error with it.
 - **Author's decisions (2026-12-09):** a name of only spaces passes the client check and the server's trimmed check answers it (above the form); „Redaguoti“ links `/programs/{id}`, which falls through to the start page until slice 09 adds the route.
 - **Pre-commit check (/code-review medium):** the two findings above were already the author's decisions, kept. Left as nits: an ASP.NET keyed 400 (`fieldErrors`) shows one line above the form (as `messageOf` does elsewhere; the form always sends numbers, so binding errors are not expected); a whole number too large for `int` is sent as typed, and the engine answers „Netinkami schemos parametrai“ under that row (checked in `ProgressionSchemeBase`/`DoubleProgressionScheme`), no 500.
+- **Review fixes (/review-changes, author's decisions 2026-12-09):** the server-error placement is a pure `place(error, sent)` returning `{ byRow, above }`, set by `save` (as `workout.ts`); the prefill is named `DEFAULT_DELOAD_PERCENT`/`DEFAULT_FAILURE_LIMIT`, pointing to the engine's defaults; `NAME_REQUIRED` notes it mirrors `ProgramEndpoints.NameRequired`; `ENTER_WEIGHT` lives once in `shared/weight.ts`, used by the workout and program forms; `toExerciseRequest` calls each parser directly. No test changed.
 
 ## Deviations
 

@@ -2,16 +2,23 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CatalogueClient, CatalogueExerciseResponse, CreateProgramRequest, ProgramExerciseRequest, ProgramsClient } from '../api/plates-api';
 import { messageOf, PageError, toPageError } from '../api/api-errors';
-import { parseWeight } from '../shared/weight';
+import { ENTER_WEIGHT, parseWeight } from '../shared/weight';
 
 /** The only scheme on `main`. */
 const SCHEME_KEY = 'double-progression';
 
+/** Mirrors ProgramEndpoints.NameRequired (src/Plates.Api/Programs/ProgramEndpoints.cs). */
 const NAME_REQUIRED = 'Programos pavadinimas negali būti tuščias';
 const CHOOSE_EXERCISE = 'Pasirinkite pratimą';
 const ENTER_WHOLE_NUMBER = 'Įveskite sveikąjį skaičių';
-const ENTER_WEIGHT = 'Įveskite svorį skaičiumi';
 const ENTER_PERCENT = 'Įveskite procentus skaičiumi';
+
+/**
+ * A new row's prefill, as typed: the scheme's defaults DefaultDeloadPercentage (0.10, shown as a percent) and
+ * DefaultFailureLimit in src/Plates.Engine/DoubleProgressionParameters.cs.
+ */
+const DEFAULT_DELOAD_PERCENT = '10';
+const DEFAULT_FAILURE_LIMIT = '2';
 
 /** One exercise row as typed; `key` follows the row when it moves, so its errors move with it. */
 interface ExerciseRow {
@@ -154,33 +161,14 @@ export class ProgramForm {
       next: () => void this.router.navigateByUrl('/programs'),
       error: (error: unknown) => {
         this.saving.set(false);
-        this.place(toPageError(error), rows);
+        const { byRow, above } = place(toPageError(error), rows);
+        this.rowErrors.set(byRow);
+        this.formErrors.set(above);
       },
     });
   }
 
-  /** An error with the index of a sent row goes under that row (by its key), any other above the form. */
-  private place(error: PageError, sent: ExerciseRow[]): void {
-    if (error.errors === undefined) {
-      this.formErrors.set([messageOf(error)]);
-      return;
-    }
-
-    const byRow: Partial<Record<number, string[]>> = {};
-    const above: string[] = [];
-    for (const item of error.errors) {
-      const row = item.exerciseIndex == null ? undefined : sent[item.exerciseIndex];
-      if (row) {
-        (byRow[row.key] ??= []).push(item.message);
-      } else {
-        above.push(item.message);
-      }
-    }
-    this.rowErrors.set(byRow);
-    this.formErrors.set(above);
-  }
-
-  /** A new row: empty, but for the scheme's defaults (Deload percentage 10 %, Failure limit 2). */
+  /** A new row: empty, but for the scheme's defaults. */
   private newRow(): ExerciseRow {
     return {
       key: this.nextKey++,
@@ -190,8 +178,8 @@ export class ProgramForm {
       maxReps: '',
       startingWeight: '',
       increment: '',
-      deload: '10',
-      failureLimit: '2',
+      deload: DEFAULT_DELOAD_PERCENT,
+      failureLimit: DEFAULT_FAILURE_LIMIT,
     };
   }
 }
@@ -215,23 +203,39 @@ function check(name: string, rows: ExerciseRow[]): Record<string, string> {
   return errors;
 }
 
-/** A row as the API expects it; the client checks have passed, so every field parses. */
+/** A server error's place: under the row sent at its `exerciseIndex` (by the row's key), else above the form. */
+function place(error: PageError, sent: ExerciseRow[]): { byRow: Partial<Record<number, string[]>>; above: string[] } {
+  if (error.errors === undefined) {
+    return { byRow: {}, above: [messageOf(error)] };
+  }
+
+  const byRow: Partial<Record<number, string[]>> = {};
+  const above: string[] = [];
+  for (const item of error.errors) {
+    const row = item.exerciseIndex == null ? undefined : sent[item.exerciseIndex];
+    if (row) {
+      (byRow[row.key] ??= []).push(item.message);
+    } else {
+      above.push(item.message);
+    }
+  }
+  return { byRow, above };
+}
+
+/** A row as the API expects it. */
 function toExerciseRequest(row: ExerciseRow): ProgramExerciseRequest {
-  const value = (field: NumberField): number => {
-    const spec = numberFields.find((s) => s.field === field)!;
-    return parsers[spec.kind](row[field])!;
-  };
+  // The client checks have passed, so every field parses.
   return {
     exerciseId: row.exerciseId,
     schemeKey: SCHEME_KEY,
     parameters: {
-      sets: value('sets'),
-      minReps: value('minReps'),
-      maxReps: value('maxReps'),
-      startingWeight: value('startingWeight'),
-      increment: value('increment'),
-      deloadPercentage: value('deload'),
-      failureLimit: value('failureLimit'),
+      sets: parseWholeNumber(row.sets)!,
+      minReps: parseWholeNumber(row.minReps)!,
+      maxReps: parseWholeNumber(row.maxReps)!,
+      startingWeight: parseWeight(row.startingWeight)!,
+      increment: parseWeight(row.increment)!,
+      deloadPercentage: percentToFraction(row.deload)!,
+      failureLimit: parseWholeNumber(row.failureLimit)!,
     },
   };
 }

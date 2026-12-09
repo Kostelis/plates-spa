@@ -26,6 +26,7 @@
 - Rows from stored parameters: whole numbers with `String`, weights with `formatKg` (exact, the weight step is 0,5 kg), the Deload fraction as a percent by shifting the decimal point in the text (`fractionToPercent`, the inverse of `percentToFraction`; 0.07 × 100 is 7.000000000000001 in floating point).
 - Tests: `program-edit.spec.ts` (17), helpers in `testing/program-form-page.ts`; `program-form.spec.ts` (08) unchanged and keeps its own helpers (author's decision).
 - Client tests 275 (258 + 17).
+- Review fixes (2026-12-09, /review-changes): `settled` builds its message with `messageOf(toPageError(error))`, so both load paths of the form follow one message rule; one `DoubleProgressionParameters` interface (mirrors src/Plates.Engine/DoubleProgressionParameters.cs) types both the stored parameters read into a row and the parameters sent. Clarify answer: one `ProgramForm` stays, since the spec defines a single Program form for `/programs/new` and `/programs/:programId` and slice 10 adds no program pages. No test changes.
 
 ## Deviations
 

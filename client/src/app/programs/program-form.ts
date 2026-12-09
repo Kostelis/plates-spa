@@ -77,8 +77,11 @@ const kindMessages: Record<Kind, string> = {
   percent: ENTER_PERCENT,
 };
 
-/** The double progression parameters as the API returns them (a program exercise's `parameters`). */
-interface StoredParameters {
+/**
+ * A program exercise's `parameters` for the double progression scheme, as sent and as returned. Mirrors
+ * src/Plates.Engine/DoubleProgressionParameters.cs.
+ */
+interface DoubleProgressionParameters {
   sets: number;
   minReps: number;
   maxReps: number;
@@ -236,7 +239,7 @@ export class ProgramForm {
 
   /** A stored exercise as the form shows it: weights with a comma, the Deload percentage as a percent. */
   private storedRow(exercise: ProgramExerciseResponse): ExerciseRow {
-    const parameters = exercise.parameters as StoredParameters;
+    const parameters = exercise.parameters as DoubleProgressionParameters;
     return {
       key: this.nextKey++,
       exerciseId: exercise.exerciseId,
@@ -292,19 +295,16 @@ function place(error: PageError, sent: ExerciseRow[]): { byRow: Partial<Record<n
 /** A row as the API expects it. */
 function toExerciseRequest(row: ExerciseRow): ProgramExerciseRequest {
   // The client checks have passed, so every field parses.
-  return {
-    exerciseId: row.exerciseId,
-    schemeKey: SCHEME_KEY,
-    parameters: {
-      sets: parseWholeNumber(row.sets)!,
-      minReps: parseWholeNumber(row.minReps)!,
-      maxReps: parseWholeNumber(row.maxReps)!,
-      startingWeight: parseWeight(row.startingWeight)!,
-      increment: parseWeight(row.increment)!,
-      deloadPercentage: percentToFraction(row.deload)!,
-      failureLimit: parseWholeNumber(row.failureLimit)!,
-    },
+  const parameters: DoubleProgressionParameters = {
+    sets: parseWholeNumber(row.sets)!,
+    minReps: parseWholeNumber(row.minReps)!,
+    maxReps: parseWholeNumber(row.maxReps)!,
+    startingWeight: parseWeight(row.startingWeight)!,
+    increment: parseWeight(row.increment)!,
+    deloadPercentage: percentToFraction(row.deload)!,
+    failureLimit: parseWholeNumber(row.failureLimit)!,
   };
+  return { exerciseId: row.exerciseId, schemeKey: SCHEME_KEY, parameters };
 }
 
 /** Typed text as a whole number, null otherwise („3,5“, „abc“, empty). A minus sign and zero are the server's check. */

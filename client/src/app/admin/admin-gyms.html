@@ -63,21 +63,7 @@
     </form>
 
     @if (ownerLink(); as link) {
-      <div class="link-box" role="status">
-        <p class="link-label">Savininko kvietimo nuoroda</p>
-        <code class="link">{{ link }}</code>
-        <div class="copy">
-          <button type="button" (click)="copy(link)">Kopijuoti</button>
-          @switch (copyState()) {
-            @case ('copied') {
-              <span>Nukopijuota</span>
-            }
-            @case ('failed') {
-              <span class="form-error">Nepavyko nukopijuoti. Pažymėkite nuorodą ir nukopijuokite ją.</span>
-            }
-          }
-        </div>
-      </div>
+      <app-invitation-link label="Savininko kvietimo nuoroda" [link]="link" />
     }
   </section>
 } @else {

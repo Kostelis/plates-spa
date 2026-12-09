@@ -1,22 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { AdminClient, AdminGymResponse, Plan } from '../api/plates-api';
-import { PageError, toPageError, UNREACHABLE } from '../api/api-errors';
-
-const planOptions: readonly { plan: Plan; label: string }[] = [
-  { plan: Plan.UpTo5Clients, label: 'Iki 5 klientų' },
-  { plan: Plan.UpTo30Clients, label: 'Iki 30 klientų' },
-  { plan: Plan.Unlimited, label: 'Neribotas' },
-];
+import { AdminClient, AdminGymResponse } from '../api/plates-api';
+import { messageOf, toPageError, UNREACHABLE } from '../api/api-errors';
+import { InvitationLink } from '../shared/invitation-link';
+import { planOptions } from '../shared/plans';
 
 const NAME_REQUIRED = 'Įveskite sporto salės pavadinimą';
 
 /** By name in Lithuanian order, for the loaded Gyms and a created one alike (the API's order is the database's). */
 const byName = (a: AdminGymResponse, b: AdminGymResponse): number => a.name.localeCompare(b.name, 'lt');
-
-/** One line for a failed request: the detail, else the first field message (a 400 without detail), else unreachable. */
-function messageOf(pageError: PageError): string {
-  return pageError.message ?? Object.values(pageError.fieldErrors ?? {}).flat()[0] ?? UNREACHABLE;
-}
 
 /**
  * The platform administrator's start page (`/admin/gyms`): every Gym with its Plan and client count, a Plan select per
@@ -26,6 +17,7 @@ function messageOf(pageError: PageError): string {
  */
 @Component({
   selector: 'app-admin-gyms',
+  imports: [InvitationLink],
   templateUrl: './admin-gyms.html',
   styleUrl: './admin-gyms.css',
 })
@@ -49,7 +41,6 @@ export class AdminGyms {
   protected readonly nameServerErrors = signal<string[]>([]);
   protected readonly createError = signal<string | null>(null);
   protected readonly ownerLink = signal<string | null>(null);
-  protected readonly copyState = signal<'idle' | 'copied' | 'failed'>('idle');
 
   constructor() {
     this.admin.gymsAll().subscribe({
@@ -121,7 +112,6 @@ export class AdminGyms {
         this.busy.set(false);
         this.gyms.update((gyms) => (gyms ? [...gyms, created.gym] : gyms));
         this.ownerLink.set(created.ownerInvitation.link);
-        this.copyState.set('idle');
         this.name.set('');
         this.alsoCoach.set(false);
         this.submitted.set(false);
@@ -134,15 +124,5 @@ export class AdminGyms {
         this.createError.set(nameMessages.length > 0 ? null : messageOf(pageError));
       },
     });
-  }
-
-  /** `navigator.clipboard` is missing outside a secure context; that counts as a refusal, the link stays selectable. */
-  protected copy(link: string): void {
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(link))
-      .then(
-        () => this.copyState.set('copied'),
-        () => this.copyState.set('failed'),
-      );
   }
 }

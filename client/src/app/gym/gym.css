@@ -1,0 +1,58 @@
+.gym-name {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.usage p {
+  margin: 0.3rem 0;
+}
+
+.invite,
+.pending {
+  margin-top: 2rem;
+  max-width: 40rem;
+}
+
+.actions,
+.client-invite {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field-error {
+  margin: 0;
+}
+
+.invitations {
+  border-collapse: collapse;
+  min-width: 36rem;
+}
+
+.invitations th,
+.invitations td {
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.invitations thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.loading {
+  color: var(--muted);
+}

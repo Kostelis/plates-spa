@@ -51,6 +51,18 @@ export async function respond(app: AppHarness, request: TestRequest, body: unkno
   await settle(app);
 }
 
+/** A 201 Created answer (`respond` answers successes with 200, which the generated client rejects for a POST that creates). */
+export async function respondCreated(app: AppHarness, request: TestRequest, body: unknown): Promise<void> {
+  request.flush(new Blob([JSON.stringify(body)], { type: 'application/json' }), { status: 201, statusText: 'Created' });
+  await settle(app);
+}
+
+/** A 204 No Content answer, as DELETE sends. */
+export async function respondNoContent(app: AppHarness, request: TestRequest): Promise<void> {
+  request.flush(null, { status: 204, statusText: 'No Content' });
+  await settle(app);
+}
+
 /** A lost connection: Angular reports it as status 0. */
 export async function failNetwork(app: AppHarness, request: TestRequest): Promise<void> {
   request.error(new ProgressEvent('error'));

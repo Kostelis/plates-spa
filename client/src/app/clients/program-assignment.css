@@ -1,0 +1,41 @@
+.back {
+  margin: 0 0 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+.current {
+  margin: 0 0 1rem;
+}
+
+.muted,
+.loading {
+  color: var(--muted);
+}
+
+.programs {
+  max-width: 32rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.programs legend {
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.warning {
+  max-width: 40rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--warning-bg);
+}

@@ -93,4 +93,9 @@ export const CLIENT_NOT_FOUND = 'Klientas nerastas';
 
 export const notFoundProblem = { title: 'Not Found', status: 404, detail: CLIENT_NOT_FOUND };
 
+/** The API's 409 when a concurrent assignment or workout wrote the client's states first (AssignmentEndpoints.cs). */
+export const ASSIGNMENT_CHANGED = 'Kliento programa ką tik pakeista. Bandykite dar kartą.';
+
+export const assignmentUrl = (clientId: string): string => `/api/clients/${clientId}/program`;
+
 export const serverErrorProblem = { title: 'Internal Server Error', status: 500 };

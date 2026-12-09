@@ -108,8 +108,8 @@ export function rowLink(app: AppHarness, name: string, text: string): HTMLAnchor
 }
 
 /**
- * Opens the assignment page of `clientId` from the client list's „Keisti programą“ and answers both requests the page
- * sends: GET /api/clients with `clients` and GET /api/programs with `programs` (each as a body, or a problem with its status).
+ * Signs in as the demo coach, goes to `/clients/{clientId}/program` and answers both requests the page sends:
+ * GET /api/clients with `clients` and GET /api/programs with `programs` (each as a body, or a problem with its status).
  */
 export async function openAssignment(
   clientId: string = MANTAS_ID,

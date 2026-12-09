@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ClientsClient, ClientSummaryResponse, ProgramResponse, ProgramsClient } from '../api/plates-api';
@@ -33,8 +33,11 @@ export class ProgramAssignment {
   private readonly clientId = inject(ActivatedRoute).snapshot.paramMap.get('clientId') ?? '';
 
   protected readonly page = signal<Page>({ state: 'loading' });
-  /** The chosen program's ID: the current program at first, null when the client has none. */
-  protected readonly selected = signal<string | null>(null);
+  /** The chosen program's ID: the current program once loaded, null when the client has none; the radios change it. */
+  protected readonly selected = linkedSignal(() => {
+    const p = this.page();
+    return p.state === 'ready' ? (p.client.activeProgramId ?? null) : null;
+  });
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
@@ -53,7 +56,6 @@ export class ProgramAssignment {
         this.page.set({ state: 'notFound' });
         return;
       }
-      this.selected.set(client.activeProgramId ?? null);
       this.page.set({ state: 'ready', client, programs: programs.value });
     });
   }

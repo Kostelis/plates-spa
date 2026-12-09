@@ -3,16 +3,18 @@
     <span class="brand">Plates</span>
     <nav aria-label="Puslapiai">
       @for (link of links(); track link.url) {
-        <a [routerLink]="link.url" routerLinkActive="current" ariaCurrentWhenActive="page">{{ link.label }}</a>
+        <a class="pill" [routerLink]="link.url" routerLinkActive="current" ariaCurrentWhenActive="page">{{ link.label }}</a>
       }
     </nav>
-    <span class="who">
-      <span class="name">{{ user.displayName }}</span>
-      @if (user.gymName) {
-        <span class="gym">{{ user.gymName }}</span>
-      }
-    </span>
-    <button type="button" (click)="signOut()">Atsijungti</button>
+    <div class="account">
+      <span class="who">
+        <span class="name">{{ user.displayName }}</span>
+        @if (user.gymName) {
+          <span class="gym">{{ user.gymName }}</span>
+        }
+      </span>
+      <button type="button" class="secondary" (click)="signOut()">Atsijungti</button>
+    </div>
   </header>
 }
 <main class="page">

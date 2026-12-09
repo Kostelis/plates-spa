@@ -44,7 +44,7 @@ Desktop first: the pages keep a centred column (wider for lists), and stay usabl
 | `--success` / `--success-tint` | `#22C55E` / `#13291D` | a done set, DIDINTI |
 | `--record` / `--record-tint` | `#F5C542` / `#3A3115` | records, „Naujas rekordas!“, the PR badge |
 | `--danger` / `--danger-tint` | `#F472B6` / `#2B1424` | errors, RIBA (prototype's pink) |
-| `--danger-fill` | `#DB2777` | filled danger button |
+| `--danger-fill` | `#BE185D` | filled danger button (darkened from the sampled `#DB2777` for AA text contrast, author's decision in slice 01) |
 | `--warning` / `--warning-tint` | `#F59E0B` / `#33240A` | NESĖKMĖ, MAŽINTI, a Stuck count above zero (not in the prototype; amber chosen to keep step 6's meaning, distinct from the record gold) |
 
 - Radius: 16 px cards, 12 px rows and tiles, 10 px inputs, pills fully rounded. Spacing on a 4 px scale.
@@ -78,7 +78,7 @@ Estimate: about 900–1,300 CSS lines in all (today 625), small template changes
 
 - No new unit tests for styling: the restyle has no behaviour, and the specs already cover every page by role and text. All 292 client specs stay green without changes; a needed change to an approved test stops the slice for consent.
 - Before a slice is done: `npx ng test --watch=false` and `npx ng build` in `client/`.
-- **Manual:** each slice is checked in the browser on `ng serve` (or `docker compose up --build`) against the screenshots in `docs/design/figma/`, at a desktop width and a narrow window (about 400 px: readable, nothing cut off, no layout rework). The slice notes record what the author saw. Slice 4 ends with the README's full journey walked once in the new look.
+- **Manual:** each slice is checked in the browser on `ng serve` (or `docker compose up --build`) against the screenshots in `docs/design/figma/`, at desktop width only (author's decision 2026-12-09, roadmap decision log: no narrow-window check). The slice notes record what the author saw. Slice 4 ends with the README's full journey walked once in the new look.
 
 ## Out of Scope
 

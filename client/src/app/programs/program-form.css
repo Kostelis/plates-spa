@@ -39,24 +39,12 @@ form {
   width: 6rem;
 }
 
-select {
-  font: inherit;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
 .row-actions,
 .form-actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-top: 0.75rem;
-}
-
-button.secondary {
-  background: transparent;
-  color: var(--accent);
 }
 
 .errors {

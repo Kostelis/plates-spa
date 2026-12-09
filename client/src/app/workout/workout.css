@@ -27,19 +27,15 @@
 
 .sets {
   margin-top: 0.75rem;
-  border-collapse: collapse;
 }
 
 .sets th,
 .sets td {
-  padding: 0.25rem 0.75rem 0.25rem 0;
-  text-align: left;
+  padding: var(--space-2) var(--space-3);
 }
 
 .sets thead th {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
+  padding-block: 0 var(--space-1);
 }
 
 .sets tbody th {
@@ -75,6 +71,7 @@
 
 .set-errors td {
   padding-top: 0;
+  background: none;
 }
 
 .sets input[aria-invalid='true'] {

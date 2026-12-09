@@ -14,5 +14,5 @@
 - [ ] Administrator Gym list: each Gym a row card (name, Plan select, usage); „Nauja sporto salė“ form in a card; the owner's link box; a failed Plan change's message readable next to the restored select.
 - [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.
-- [ ] Manual: both pages checked on `ng serve` against the screenshots at a desktop width and about 400 px; then, with 02 and 03 merged, the README's full journey walked once in the browser in the new look (no README text change). The author's walk recorded in the notes; a bug found stops the slice for the author before any fix.
+- [ ] Manual: both pages checked on `ng serve` against the screenshots at desktop width only (see the roadmap's 2026-12-09 decision log entry); then, with 02 and 03 merged, the README's full journey walked once in the browser in the new look (no README text change). The author's walk recorded in the notes; a bug found stops the slice for the author before any fix.
 - [ ] Roadmap: step 8 row done, decision log entry; `CLAUDE.md` "Now:" (ask the author before changing it). Summarize and ask the author before committing; show what will be committed.

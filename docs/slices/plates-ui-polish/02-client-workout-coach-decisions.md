@@ -15,5 +15,5 @@
 - [ ] Client decisions page: one `.card` per workout (date as the card heading), decision rows laid out as on the workout result, the same badges.
 - [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.
-- [ ] Manual: both pages checked on `ng serve` against the screenshots at a desktop width and about 400 px, with the section 7 demo (Targets, one save with Increase, Deload and a new Record, one save with a validation error); the author's check recorded in the notes.
+- [ ] Manual: both pages checked on `ng serve` against the screenshots at desktop width only (see the roadmap's 2026-12-09 decision log entry), with the section 7 demo (Targets, one save with Increase, Deload and a new Record, one save with a validation error); the author's check recorded in the notes.
 - [ ] Update the roadmap row; summarize and ask the author before committing; show what will be committed.

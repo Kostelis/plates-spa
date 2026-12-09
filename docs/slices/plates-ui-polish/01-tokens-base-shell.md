@@ -4,25 +4,43 @@
 
 **Blocked by:** none (can start immediately; the spec branch `ui-polish-spec` is merged first).
 
-**Status:** todo
+**Status:** done
 
 **Branch:** before any change, create `ui-polish-tokens` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 
-- [ ] No npm or NuGet package, no font file; font stack `Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
-- [ ] Every token from the spec's table, `--danger-fill: #DB2777` included, is a CSS custom property on `:root` in `styles.css`, together with the radii (16 / 12 / 10 px, pills fully rounded) and a 4 px spacing scale. No raw colour anywhere outside the token definitions, in `styles.css` or any component stylesheet that this slice touches.
-- [ ] The shared pattern classes are defined in `styles.css`, each named once, each with a short comment saying what it is for:
+- [x] No npm or NuGet package, no font file; font stack `Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
+- [x] Every token from the spec's table, `--danger-fill: #DB2777` included, is a CSS custom property on `:root` in `styles.css`, together with the radii (16 / 12 / 10 px, pills fully rounded) and a 4 px spacing scale. No raw colour anywhere outside the token definitions, in `styles.css` or any component stylesheet that this slice touches.
+- [x] The shared pattern classes are defined in `styles.css`, each named once, each with a short comment saying what it is for:
   - `.card` (surface, border, 16 px radius);
   - `.row-card` (surface, 12 px radius), its selectable state (hover, pointer, focus-within outline) and its selected state (`--accent-tint` background, violet border);
   - `.tile` (raised surface, 12 px radius, the number 700 with `tabular-nums`, a muted label);
   - `.badge` and its variants: the decision codes (Increase green, Hold neutral, Failure and Deload amber, Limit pink, as in step 6), the record (gold) and a warning (amber, for the Stuck count);
   - `.pill` and its current state (filled `--accent`).
-- [ ] The existing `.code` / `.code-*` decision styles either become the `.badge` variants or are aliases of them; no page loses its decision colours.
-- [ ] Base elements: body on `--bg`, text `--fg`, headings 700; buttons primary (violet), secondary (raised) and danger (filled `--danger-fill`), disabled clearly visible; inputs and selects inset; tables use `border-spacing` and rounded rows; `.notice`, `.form-error` and field errors readable on the dark background.
-- [ ] Focus: a visible 2 px `--accent-fg` outline on every interactive element (links, buttons, inputs, selects, radio buttons).
-- [ ] Contrast: text on `--bg` and `--surface` meets WCAG AA (4.5:1), checked for `--fg`, `--muted`, `--accent-fg`, `--danger` and the badge text on its tint.
-- [ ] Header: Plates name, the role's links as `.pill`, the current one (`aria-current="page"`) in the current state, the name and Gym muted, sign-out as a secondary button.
-- [ ] Login and accept-invitation pages: a centred `.card` with the form.
-- [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
-- [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.
-- [ ] Manual: every page checked on `ng serve` at a desktop width and about 400 px (dark, readable, nothing cut off); the author's check recorded in the notes.
-- [ ] Update the roadmap row; summarize and ask the author before committing; show what will be committed.
+- [x] The existing `.code` / `.code-*` decision styles either become the `.badge` variants or are aliases of them; no page loses its decision colours.
+- [x] Base elements: body on `--bg`, text `--fg`, headings 700; buttons primary (violet), secondary (raised) and danger (filled `--danger-fill`), disabled clearly visible; inputs and selects inset; tables use `border-spacing` and rounded rows; `.notice`, `.form-error` and field errors readable on the dark background.
+- [x] Focus: a visible 2 px `--accent-fg` outline on every interactive element (links, buttons, inputs, selects, radio buttons).
+- [x] Contrast: text on `--bg` and `--surface` meets WCAG AA (4.5:1), checked for `--fg`, `--muted`, `--accent-fg`, `--danger` and the badge text on its tint.
+- [x] Header: Plates name, the role's links as `.pill`, the current one (`aria-current="page"`) in the current state, the name and Gym muted, sign-out as a secondary button.
+- [x] Login and accept-invitation pages: a centred `.card` with the form.
+- [x] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
+- [x] `npx ng test --watch=false` and `npx ng build` in `client/`.
+- [x] Manual: every page checked on `ng serve` at desktop width only, see Deviations (dark, readable, nothing cut off); the author's check recorded in the notes.
+- [x] Update the roadmap row; summarize and ask the author before committing; show what will be committed.
+
+## Implementation notes
+
+- No package, no font file. All tokens from the spec, the radii (`--radius-card` 16, `--radius-row` 12, `--radius-input` 10, `--radius-badge` 6, `--radius-pill`) and `--space-1`…`--space-8` (4 px scale) are on `:root` in `client/src/styles.css`; `color-scheme: dark` so native controls (select lists, checkboxes) are dark too. The light theme's tokens (`--header-bg`, `--header-fg`, `--neutral-bg`, `--increase-bg`, `--limit-bg`, `--warning-bg`) are gone.
+- Shared classes, each defined once with a comment: `.card`; `.row-card`, `.row-card.selectable` (hover, pointer, an outline when its input has keyboard focus) and the selected state as `.row-card.selected` or a `.selectable` row with a checked input inside (`:has(input:checked)`, so slice 03's radio rows need no class binding); `.tile` with `.tile-value` (700, `tabular-nums`) and `.tile-label` (muted); `.badge` with `.badge-Increase`, `-Hold` (neutral), `-Failure`, `-Deload`, `-Limit`, `.badge-record`, `.badge-warning`; `.pill` and `.pill.current` / `.pill[aria-current='page']`.
+- `.code` / `.code-*` are aliases in the same rules as `.badge` / `.badge-*`, so the workout result and a client's decisions keep their colours without a template change.
+- Base: buttons primary (violet), `.secondary` (raised), `.danger` (filled `--danger-fill`), disabled on `--surface` with muted text and a not-allowed cursor; inputs, selects and textareas inset; checkboxes and radios in `accent-color`; tables `border-collapse: separate` with 8 px `border-spacing` and each body row a 12 px rounded `--surface` row; links `--accent-fg`; a 2 px `--accent-fg` `:focus-visible` outline on links, buttons, inputs (radios included), selects and textareas.
+- Header: on `--surface` with a bottom border, wraps on a narrow window; page links are `.pill` (the `routerLinkActive` class is already `current`), name and Gym muted, „Atsijungti“ `.secondary`; name, Gym and the button sit in one `.account` wrapper (the slice's one allowed wrapper). Login and accept-invitation: the section is also a `.card` (class only, no wrapper).
+- Contrast (WCAG formula, scratch script): `--fg` 17.7 on `--bg` / 16.2 on `--surface`; `--muted` 7.5 / 6.9 (6.1 on `--surface-raised`); `--accent-fg` 7.1 / 6.5; `--danger` 7.3 / 6.7; badge text on its tint: success 6.8, record 7.9, danger 6.5, warning 7.0; `--fg` on `--accent` (primary button) 5.2; `--fg` on `--danger-fill` `#BE185D` 5.55; the danger button against `--bg` 3.19 (above the 3:1 non-text minimum), against `--surface` 2.92 (just below it, so a danger button inside a card leans on its text, not its outline).
+- Pre-check (/code-review medium) before the commit, all eight findings fixed: the workout sets table drops `border-collapse: collapse` so its rows get the base row cards (the error row stays unfilled); disabled inputs, selects and textareas on `--surface` with muted text; the list tables' `min-width` capped at `100%` so they shrink at about 400 px instead of scrolling sideways; an explicit `.badge-Hold` / `.code-Hold`; a selectable row rings on `:has(:focus-visible)` and its input draws no second ring; the header's name, Gym and „Atsijungti“ in one `.account` wrapper so they wrap together; `--radius-badge` (6 px) instead of a raw radius; roadmap row updated.
+- Browser check (the author, 2026-12-09, `ng serve` against the Compose API, desktop width, screenshots): client workout page and its result, coach client list, assignment, program list, program form, Gym page, accept-invitation. Dark, readable, current pill violet, rounded rows, decision badges coloured. Three misalignments fixed after it: set cells padded on both sides ("1 serija" touched the row's rounded edge, `workout.css`); the pending-invitations table no longer capped at 40rem (names and dates wrapped, `gym.css`); a select as tall as an input and a button (it was about 3 px shorter, so it sat lower beside them, `styles.css`). The administrator page was not checked; slice 04 restyles it and its closing walk covers it.
+- `npx ng build` green; `npx ng test --watch=false`: 20 files, 292 specs passed, none changed.
+
+## Deviations
+
+- Page stylesheets of slices 02–04 were touched, without restyling those pages: the removed light tokens were renamed to the new ones (`--limit-bg` → `--danger-tint` in `client-decisions.css`, `--warning-bg` → `--warning-tint` in `client-list.css` and `program-assignment.css`); link colours `var(--accent)` (3.4:1 on `--bg`, below AA) dropped or changed to `--accent-fg`; and rules now in the base removed so the base applies (the list tables' `border-collapse: collapse`, flat bottom border, zero left padding and muted head in `client-list`, `program-list`, `gym`, `admin-gyms`, whose `min-width` is also capped at `100%`; `border-collapse: collapse` in `workout.css`; `select` and `button.secondary` in `program-form.css`). Without this those pages kept undefined tokens, unreadable links and flat tables, against "every page dark and readable".
+- `--danger-fill` is `#BE185D`, not the spec's sampled `#DB2777`: light text on `#DB2777` was 4.2:1, below AA. The author chose the darker shade; the spec's token table is updated.
+- No check at about 400 px: the author dropped mobile responsiveness on 2026-12-09 ("we don't need it"), so only desktop width was checked. The narrow-window rules already in (header wrap, table `min-width` capped at `100%`) stay; they cost nothing.

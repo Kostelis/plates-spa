@@ -2,10 +2,6 @@
   margin: 0 0 0.5rem;
 }
 
-.back a {
-  color: var(--accent);
-}
-
 .loading {
   color: var(--muted);
 }
@@ -43,5 +39,5 @@
 .exercise.attention {
   border-color: var(--danger);
   border-left-width: 4px;
-  background: var(--limit-bg);
+  background: var(--danger-tint);
 }

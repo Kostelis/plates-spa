@@ -3,6 +3,10 @@
   margin: 3rem auto;
 }
 
+.accept h1 {
+  margin-top: 0;
+}
+
 .roles,
 .expiry {
   margin: 0.2rem 0;

@@ -1,6 +1,11 @@
 @if (session.user(); as user) {
   <header class="app-header">
     <span class="brand">Plates</span>
+    <nav aria-label="Puslapiai">
+      @for (link of links(); track link.url) {
+        <a [routerLink]="link.url" routerLinkActive="current" ariaCurrentWhenActive="page">{{ link.label }}</a>
+      }
+    </nav>
     <span class="who">
       <span class="name">{{ user.displayName }}</span>
       @if (user.gymName) {

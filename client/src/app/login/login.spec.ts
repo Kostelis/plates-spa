@@ -53,13 +53,12 @@ describe('Signing in', () => {
   });
 
   it.each([
-    ['an owner without the coach role', ownerMe],
-    ['a platform administrator', platformAdminMe],
-  ])('takes %s to the page saying there are no pages for the role yet', async (_, me) => {
+    ['an owner without the coach role', ownerMe, '/gym'],
+    ['a platform administrator', platformAdminMe, '/admin/gyms'],
+  ])('takes %s to their start page', async (_, me, startPage) => {
     const app = await signInAs(me);
 
-    expect(app.router.url).toBe('/welcome');
-    expect(visibleText(app)).toContain('Šiam vaidmeniui prototipe puslapių dar nėra.');
+    expect(app.router.url).toBe(startPage);
     expect(button(app, 'Atsijungti')).toBeTruthy();
   });
 

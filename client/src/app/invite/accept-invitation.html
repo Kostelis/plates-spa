@@ -1,0 +1,65 @@
+<section class="accept">
+  @let p = page();
+  @if (p.state === 'loading') {
+    <h1>Kvietimas</h1>
+  } @else if (p.state === 'closed') {
+    <h1>Kvietimas</h1>
+    <p class="form-error" role="alert">{{ p.message }}</p>
+  } @else if (p.state === 'created') {
+    <h1>Kvietimas</h1>
+    <p role="status">Paskyra sukurta. Prisijunkite su savo el. paštu ir slaptažodžiu.</p>
+    <p><a routerLink="/login">Prisijungti</a></p>
+  } @else {
+    <h1>Kvietimas į {{ p.invitation.gymName }}</h1>
+    <p class="roles">{{ rolesText(p.invitation.roles) }}</p>
+    <p class="expiry">
+      Galioja iki <time [attr.datetime]="p.invitation.expiresAt">{{ formatExpiry(p.invitation.expiresAt) }}</time>
+    </p>
+
+    <form (submit)="submit($event)" novalidate>
+      <div class="field">
+        <label for="name">Vardas</label>
+        <input id="name" name="name" type="text" autocomplete="name" [value]="values().name" (input)="onInput('name', $event)" />
+        @for (message of errorsFor('name'); track message) {
+          <p class="field-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="email">El. paštas</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="username"
+          [value]="values().email"
+          (input)="onInput('email', $event)"
+        />
+        @for (message of errorsFor('email'); track message) {
+          <p class="field-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Slaptažodis</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          [value]="values().password"
+          (input)="onInput('password', $event)"
+        />
+        @for (message of errorsFor('password'); track message) {
+          <p class="field-error">{{ message }}</p>
+        }
+      </div>
+
+      <button type="submit" [disabled]="busy()">Prisijungti prie sporto salės</button>
+
+      @if (error(); as error) {
+        <p class="form-error" role="alert">{{ error }}</p>
+      }
+    </form>
+  }
+</section>

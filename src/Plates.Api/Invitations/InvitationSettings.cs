@@ -6,8 +6,8 @@ public sealed class InvitationSettings
     public const string Section = "Invitations";
 
     /// <summary>
-    /// Where the Angular client runs. A link is <c>{BaseUrl}/invite/{token}</c>; the Angular accept page is deferred
-    /// on the lean path, so until then the Invitation is accepted through the API (slice 09).
+    /// Where the Angular client runs. A link is <c>{BaseUrl}/invite/{token}</c>, the client's public accept page
+    /// (step 7 slice 05), which looks the Invitation up and accepts it through the two anonymous endpoints.
     /// </summary>
     public string BaseUrl { get; set; } = "";
 }

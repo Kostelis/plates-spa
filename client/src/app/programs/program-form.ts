@@ -1,8 +1,17 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { CatalogueClient, CatalogueExerciseResponse, CreateProgramRequest, ProgramExerciseRequest, ProgramsClient } from '../api/plates-api';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import {
+  CatalogueClient,
+  CatalogueExerciseResponse,
+  CreateProgramRequest,
+  ProgramExerciseRequest,
+  ProgramExerciseResponse,
+  ProgramsClient,
+} from '../api/plates-api';
 import { messageOf, PageError, toPageError } from '../api/api-errors';
-import { ENTER_WEIGHT, parseWeight } from '../shared/weight';
+import { settled } from '../api/settled';
+import { ENTER_WEIGHT, formatKg, parseWeight } from '../shared/weight';
 
 /** The only scheme on `main`. */
 const SCHEME_KEY = 'double-progression';
@@ -69,8 +78,23 @@ const kindMessages: Record<Kind, string> = {
 };
 
 /**
- * Creating a program (`/programs/new`): a name and exercise rows from the Catalogue (GET /exercises) with the double
- * progression parameters, sent with POST /programs. The client catches only empty and non-numeric fields; every other
+ * A program exercise's `parameters` for the double progression scheme, as sent and as returned. Mirrors
+ * src/Plates.Engine/DoubleProgressionParameters.cs.
+ */
+interface DoubleProgressionParameters {
+  sets: number;
+  minReps: number;
+  maxReps: number;
+  startingWeight: number;
+  increment: number;
+  deloadPercentage: number;
+  failureLimit: number;
+}
+
+/**
+ * Creating a program (`/programs/new`) or editing one (`/programs/:programId`): a name and exercise rows from the
+ * Catalogue (GET /exercises) with the double progression parameters, sent with POST /programs or PUT /programs/{id}.
+ * The edit page takes the program from GET /programs. The client catches only empty and non-numeric fields; every other
  * rule is the server's, and its errors show under the row of their `exerciseIndex`, or above the form.
  */
 @Component({
@@ -84,9 +108,14 @@ export class ProgramForm {
   private readonly programsApi = inject(ProgramsClient);
   private readonly router = inject(Router);
 
+  /** The program being edited; null on `/programs/new`. */
+  protected readonly programId = inject(ActivatedRoute).snapshot.paramMap.get('programId');
+
   /** Null while loading; the form shows only once it is here. */
   protected readonly catalogue = signal<CatalogueExerciseResponse[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  /** The edited program is not in the coach's list. */
+  protected readonly notFound = signal(false);
 
   protected readonly name = signal('');
   protected readonly rows = signal<ExerciseRow[]>([]);
@@ -103,10 +132,34 @@ export class ProgramForm {
   protected readonly numberFields = numberFields;
 
   constructor() {
-    this.rows.set([this.newRow()]);
-    this.catalogueApi.exercises().subscribe({
-      next: (exercises) => this.catalogue.set(exercises),
-      error: (error: unknown) => this.loadError.set(messageOf(toPageError(error))),
+    const programId = this.programId;
+    if (programId === null) {
+      this.rows.set([this.newRow()]);
+      this.catalogueApi.exercises().subscribe({
+        next: (exercises) => this.catalogue.set(exercises),
+        error: (error: unknown) => this.loadError.set(messageOf(toPageError(error))),
+      });
+      return;
+    }
+
+    // Both requests run at once; the page decides once both have answered, and the programs' error wins.
+    forkJoin([settled(this.programsApi.programsAll()), settled(this.catalogueApi.exercises())]).subscribe(([programs, exercises]) => {
+      if (!programs.ok) {
+        this.loadError.set(programs.message);
+        return;
+      }
+      if (!exercises.ok) {
+        this.loadError.set(exercises.message);
+        return;
+      }
+      const program = programs.value.find((p) => p.id === programId);
+      if (!program) {
+        this.notFound.set(true);
+        return;
+      }
+      this.name.set(program.name);
+      this.rows.set(program.exercises.map((exercise) => this.storedRow(exercise)));
+      this.catalogue.set(exercises.value);
     });
   }
 
@@ -156,8 +209,9 @@ export class ProgramForm {
     }
 
     const body: CreateProgramRequest = { name: this.name(), exercises: rows.map(toExerciseRequest) };
+    const request = this.programId === null ? this.programsApi.programsPOST(body) : this.programsApi.programsPUT(this.programId, body);
     this.saving.set(true);
-    this.programsApi.programsPOST(body).subscribe({
+    request.subscribe({
       next: () => void this.router.navigateByUrl('/programs'),
       error: (error: unknown) => {
         this.saving.set(false);
@@ -180,6 +234,22 @@ export class ProgramForm {
       increment: '',
       deload: DEFAULT_DELOAD_PERCENT,
       failureLimit: DEFAULT_FAILURE_LIMIT,
+    };
+  }
+
+  /** A stored exercise as the form shows it: weights with a comma, the Deload percentage as a percent. */
+  private storedRow(exercise: ProgramExerciseResponse): ExerciseRow {
+    const parameters = exercise.parameters as DoubleProgressionParameters;
+    return {
+      key: this.nextKey++,
+      exerciseId: exercise.exerciseId,
+      sets: String(parameters.sets),
+      minReps: String(parameters.minReps),
+      maxReps: String(parameters.maxReps),
+      startingWeight: formatKg(parameters.startingWeight),
+      increment: formatKg(parameters.increment),
+      deload: fractionToPercent(parameters.deloadPercentage),
+      failureLimit: String(parameters.failureLimit),
     };
   }
 }
@@ -225,19 +295,16 @@ function place(error: PageError, sent: ExerciseRow[]): { byRow: Partial<Record<n
 /** A row as the API expects it. */
 function toExerciseRequest(row: ExerciseRow): ProgramExerciseRequest {
   // The client checks have passed, so every field parses.
-  return {
-    exerciseId: row.exerciseId,
-    schemeKey: SCHEME_KEY,
-    parameters: {
-      sets: parseWholeNumber(row.sets)!,
-      minReps: parseWholeNumber(row.minReps)!,
-      maxReps: parseWholeNumber(row.maxReps)!,
-      startingWeight: parseWeight(row.startingWeight)!,
-      increment: parseWeight(row.increment)!,
-      deloadPercentage: percentToFraction(row.deload)!,
-      failureLimit: parseWholeNumber(row.failureLimit)!,
-    },
+  const parameters: DoubleProgressionParameters = {
+    sets: parseWholeNumber(row.sets)!,
+    minReps: parseWholeNumber(row.minReps)!,
+    maxReps: parseWholeNumber(row.maxReps)!,
+    startingWeight: parseWeight(row.startingWeight)!,
+    increment: parseWeight(row.increment)!,
+    deloadPercentage: percentToFraction(row.deload)!,
+    failureLimit: parseWholeNumber(row.failureLimit)!,
   };
+  return { exerciseId: row.exerciseId, schemeKey: SCHEME_KEY, parameters };
 }
 
 /** Typed text as a whole number, null otherwise („3,5“, „abc“, empty). A minus sign and zero are the server's check. */
@@ -258,4 +325,16 @@ function percentToFraction(text: string): number | null {
   const [, sign, whole, fraction = ''] = match;
   const digits = whole.padStart(3, '0');
   return Number(`${sign}${digits.slice(0, -2)}.${digits.slice(-2)}${fraction}`);
+}
+
+/**
+ * A stored fraction as the percentage typed, by moving the decimal point in the text, never by multiplying: 0.1 → „10“,
+ * 0.075 → „7,5“, 0.07 → „7“ (0.07 * 100 in floating point is 7.000000000000001). The inverse of `percentToFraction`.
+ */
+function fractionToPercent(fraction: number): string {
+  const [whole, decimals = ''] = String(fraction).split('.');
+  const padded = decimals.padEnd(2, '0');
+  const percentWhole = (whole + padded.slice(0, 2)).replace(/^(-?)0+(?=\d)/, '$1');
+  const percentDecimals = padded.slice(2);
+  return percentDecimals === '' ? percentWhole : `${percentWhole},${percentDecimals}`;
 }

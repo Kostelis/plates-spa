@@ -54,3 +54,9 @@ export const INCREMENT_NOT_PLATE_STEP = 'Prieaugis turi būti 2,5 kg kartotinis'
 /** The API's program messages (src/Plates.Api/Programs/ProgramEndpoints.cs). */
 export const NAME_REQUIRED = 'Programos pavadinimas negali būti tuščias';
 export const EXERCISES_REQUIRED = 'Programoje turi būti bent vienas pratimas';
+export const PROGRAM_EDITED = 'Programa ką tik pakeista. Bandykite dar kartą.';
+
+/** The API's 404 detail for a program of no coach's list (src/Plates.Api/Programs/AssignmentEndpoints.cs). */
+export const PROGRAM_NOT_FOUND = 'Programa nerasta';
+
+export const programUrl = (programId: string): string => `${PROGRAMS_URL}/${programId}`;

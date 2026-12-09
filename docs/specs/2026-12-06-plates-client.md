@@ -142,7 +142,7 @@ Every user-facing text above is Lithuanian. Texts the API sends (validation erro
 ## Out of Scope
 
 - **Deferred pages** (lean path, roadmap 2026-11-29): owner (invitations, plan usage), platform administrator (gyms, plans), accepting an invitation, program creation and assignment. Built in step 7 (`docs/specs/2026-12-08-plates-step7.md`).
-- The deferred backend items (custom exercises, moving a client, editing a program); program editing is built in step 7.
+- The deferred backend items (custom exercises, moving a client); program editing was built in step 7.
 - Second scheme forms: the `top-set-back-off` scheme lives on its never-merged branch; the workout page only shows a set count for a scheme it does not know.
 - End-to-end browser tests, CI, HTTPS/TLS in nginx, a production build of the API in Compose (the API stays in Development), refresh tokens, offline use, a mobile layout beyond what plain responsive CSS gives, and internationalization beyond Lithuanian.
 - Backend OpenAPI polish: documenting the `errors` list of a 400, the login 401, and operation IDs. Worth doing when the generated client is used more widely.

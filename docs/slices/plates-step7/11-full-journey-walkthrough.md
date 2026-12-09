@@ -19,6 +19,7 @@
 - Walked 2026-12-09 on `docker compose up --build` from a fresh volume (`docker compose down -v`), administrator from `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` (passed in the shell for the run; the author's `.env` has none yet). The session had no browser tool, so every README step was sent through the client's nginx (`http://localhost:4200/api`) as the pages send it, and each page route answered 200 with the app shell. Results: Gym created on „Iki 5 klientų“ (201, owner link); owner, coach and client accepted their links (200); `GET /coaches` listed the coach; program created (201) and assigned (204); Target 60 kg → workout 60 × 8, 8, 8 → 65 kg Increase, Record 76,0; the edit added bench press (200): squat kept 65 kg / 76,0, bench press 40 kg; four more client invitations → „5 iš 5“ (1 user + 4 pending); the next one 400 „Pasiekta plano klientų riba (5). Norėdami pakviesti daugiau klientų, pakeiskite planą.“; Plan → „Iki 30 klientų“ (200, limit 30); the retry 201.
 - Section 7 on the seeded Gym, same run: Targets 60 kg / 47,5 kg (Records 74,0 / 58,6); workout → squat 65 kg Increase, Record 76,0, bench press 42,5 kg Deload; coach list Mantas Klientas, Stuck 1, two workouts in the decisions; a 1000 kg set → 400 „2-osios serijos svoris 1000 kg viršija 500 kg ribą“ on set 2, Targets unchanged.
 - No bug found, no code change. The author still has to click the README steps once in a real browser before presenting.
+- Browser walk 2026-12-09 (the author, `ng serve` against the Compose API): all nine README steps as written.
 
 ## Deviations
 

@@ -22,6 +22,32 @@ describe('toPageError', () => {
     expect(toPageError(apiException(400, { status: 400, errors }))).toEqual({ errors });
   });
 
+  it('returns the field errors of a 400 with errors keyed by field', () => {
+    const errors = {
+      name: ['Įveskite vardą'],
+      password: ['Slaptažodis per trumpas', 'Slaptažodyje turi būti skaičius'],
+    };
+
+    expect(
+      toPageError(apiException(400, { title: 'One or more validation errors occurred.', status: 400, errors })),
+    ).toEqual({ fieldErrors: errors });
+  });
+
+  it('keeps the detail next to the field errors, for pages that show only a message', () => {
+    const errors = { plan: ['Pasirinkite planą'] };
+
+    expect(toPageError(apiException(400, { status: 400, detail: 'Neteisingi duomenys', errors }))).toEqual({
+      fieldErrors: errors,
+      message: 'Neteisingi duomenys',
+    });
+  });
+
+  it('returns the detail of a 400 whose errors are keyed by field but empty', () => {
+    expect(toPageError(apiException(400, { status: 400, detail: 'Pasirinkite planą', errors: {} }))).toEqual({
+      message: 'Pasirinkite planą',
+    });
+  });
+
   it.each([
     [400, 'Jums nepriskirta programa'],
     [401, 'Neteisingas el. paštas arba slaptažodis'],

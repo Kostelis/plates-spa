@@ -48,7 +48,7 @@ describe('Session and role routing', () => {
     { who: 'a client', me: clientMe, url: '/nowhere', startPage: '/workout' },
     { who: 'a coach', me: coachOwnerMe, url: '/workout', startPage: '/clients' },
     { who: 'a coach', me: coachOwnerMe, url: '/', startPage: '/clients' },
-    { who: 'an owner without the coach role', me: ownerMe, url: '/clients', startPage: '/welcome' },
+    { who: 'an owner without the coach role', me: ownerMe, url: '/clients', startPage: '/gym' },
   ])('sends $who opening $url to their own start page $startPage', async ({ me, url, startPage }) => {
     const app = await signInAs(me);
 

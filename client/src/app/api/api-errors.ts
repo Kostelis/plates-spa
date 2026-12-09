@@ -1,8 +1,10 @@
 import { ApiException, ErrorItem } from './plates-api';
 
-/** What a page shows for a failed request: the 400's errors, or one message. */
+/** What a page shows for a failed request: the 400's errors (a list, or keyed by field), or one message. */
 export interface PageError {
   errors?: ErrorItem[];
+  /** ASP.NET's validation problem (`HttpValidationProblemDetails`): messages keyed by the field name the API uses. */
+  fieldErrors?: Record<string, string[]>;
   message?: string;
 }
 
@@ -17,13 +19,39 @@ export function toPageError(error: unknown): PageError {
   }
 
   const problem = parseProblem(error.response);
+  const detail = detailOf(problem);
   if (error.status === 400 && Array.isArray(problem?.errors) && problem.errors.length > 0) {
     return { errors: problem.errors as ErrorItem[] };
   }
-  if (typeof problem?.detail === 'string' && problem.detail !== '') {
-    return { message: problem.detail };
+  if (error.status === 400 && isFieldErrors(problem?.errors)) {
+    // The detail too, when sent: pages that show only a message keep showing it.
+    return detail
+      ? { fieldErrors: problem.errors, message: detail }
+      : { fieldErrors: problem.errors };
+  }
+  if (detail) {
+    return { message: detail };
   }
   return { message: UNREACHABLE };
+}
+
+/** A non-empty `{ field: [messages] }` object. */
+function isFieldErrors(errors: unknown): errors is Record<string, string[]> {
+  if (typeof errors !== 'object' || errors === null || Array.isArray(errors)) {
+    return false;
+  }
+  const entries = Object.values(errors);
+  return (
+    entries.length > 0 &&
+    entries.every(
+      (messages) => Array.isArray(messages) && messages.every((m) => typeof m === 'string'),
+    )
+  );
+}
+
+/** The problem's detail when it is a non-empty string. */
+function detailOf(problem: { detail?: unknown } | null): string | undefined {
+  return typeof problem?.detail === 'string' && problem.detail !== '' ? problem.detail : undefined;
 }
 
 function parseProblem(text: string): { errors?: unknown; detail?: unknown } | null {

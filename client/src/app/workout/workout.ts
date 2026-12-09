@@ -11,7 +11,7 @@ import {
 import { PageError, toPageError, UNREACHABLE } from '../api/api-errors';
 import { decisionLabel } from '../shared/decision-labels';
 import { localDateTimeWithOffset } from '../shared/local-time';
-import { formatKg, formatRecord, formatWeight, parseWeight } from '../shared/weight';
+import { ENTER_WEIGHT, formatKg, formatRecord, formatWeight, parseWeight } from '../shared/weight';
 
 /** One set row as typed: the raw text is kept, so what the client typed survives a rejection. */
 interface SetRow {
@@ -42,7 +42,6 @@ interface SentExercise {
   sets: number;
 }
 
-const ENTER_WEIGHT = 'Įveskite svorį skaičiumi';
 const ENTER_REPS = 'Įveskite pakartojimų skaičių';
 const LOG_ONE = 'Pažymėkite bent vieną pratimą';
 

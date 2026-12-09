@@ -1,0 +1,99 @@
+<h1>Nauja programa</h1>
+
+@if (loadError(); as error) {
+  <p class="form-error" role="alert">{{ error }}</p>
+} @else if (catalogue(); as catalogue) {
+  <form (submit)="save($event)" novalidate>
+    @if (formErrors().length > 0) {
+      <ul class="errors form-errors" role="alert">
+        @for (message of formErrors(); track $index) {
+          <li>{{ message }}</li>
+        }
+      </ul>
+    }
+
+    <div class="field name">
+      <label for="program-name">Pavadinimas</label>
+      <input
+        id="program-name"
+        type="text"
+        autocomplete="off"
+        [value]="name()"
+        [attr.aria-invalid]="fieldError('name') ? true : null"
+        (input)="onNameInput($event)"
+      />
+      @if (fieldError('name'); as message) {
+        <p class="field-error">{{ message }}</p>
+      }
+    </div>
+
+    @for (row of rows(); track row.key; let i = $index, first = $first, last = $last) {
+      <fieldset class="program-exercise">
+        <legend>Pratimas Nr. {{ i + 1 }}</legend>
+
+        @let serverErrors = rowErrors()[row.key] ?? [];
+        @if (serverErrors.length > 0) {
+          <ul class="errors row-errors" role="alert">
+            @for (message of serverErrors; track $index) {
+              <li>{{ message }}</li>
+            }
+          </ul>
+        }
+
+        <div class="fields">
+          <div class="field exercise">
+            <label [for]="'exercise-' + row.key">Pratimas</label>
+            <select
+              [id]="'exercise-' + row.key"
+              [attr.aria-invalid]="fieldError(row.key + '.exerciseId') ? true : null"
+              (change)="onFieldInput(row.key, 'exerciseId', $event)"
+            >
+              <option value="" [selected]="row.exerciseId === ''">—</option>
+              @for (exercise of catalogue; track exercise.id) {
+                <option [value]="exercise.id" [selected]="exercise.id === row.exerciseId">{{ exercise.name }}</option>
+              }
+            </select>
+            @if (fieldError(row.key + '.exerciseId'); as message) {
+              <p class="field-error">{{ message }}</p>
+            }
+          </div>
+
+          @for (spec of numberFields; track spec.field) {
+            @let id = spec.field + '-' + row.key;
+            @let message = fieldError(row.key + '.' + spec.field);
+            <div class="field number">
+              <label [for]="id">{{ spec.label }}</label>
+              <input
+                [id]="id"
+                type="text"
+                [attr.inputmode]="spec.kind === 'whole' ? 'numeric' : 'decimal'"
+                autocomplete="off"
+                [value]="row[spec.field]"
+                [attr.aria-invalid]="message ? true : null"
+                (input)="onFieldInput(row.key, spec.field, $event)"
+              />
+              @if (message) {
+                <p class="field-error">{{ message }}</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="row-actions">
+          <button type="button" class="secondary" [disabled]="first" (click)="moveRow(i, -1)">Aukštyn</button>
+          <button type="button" class="secondary" [disabled]="last" (click)="moveRow(i, 1)">Žemyn</button>
+          <button type="button" class="secondary" (click)="removeRow(row.key)">Pašalinti</button>
+        </div>
+      </fieldset>
+    }
+
+    <p><button type="button" class="secondary" (click)="addRow()">Pridėti pratimą</button></p>
+
+    <div class="form-actions">
+      <button type="submit" [disabled]="saving()">Išsaugoti</button>
+      <a routerLink="/programs">Atšaukti</a>
+    </div>
+  </form>
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

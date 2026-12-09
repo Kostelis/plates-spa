@@ -1,0 +1,34 @@
+<h1>Programos</h1>
+
+<p class="actions"><a routerLink="/programs/new">Nauja programa</a></p>
+
+@if (loadError(); as error) {
+  <p class="form-error" role="alert">{{ error }}</p>
+} @else if (programs(); as programs) {
+  @if (programs.length === 0) {
+    <p class="notice">Programų dar nėra</p>
+  } @else {
+    <table class="programs">
+      <thead>
+        <tr>
+          <th scope="col">Pavadinimas</th>
+          <th scope="col">Pratimai</th>
+          <th scope="col">Sukurta</th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (program of programs; track program.id) {
+          <tr>
+            <td>{{ program.name }}</td>
+            <td>{{ program.exercises.length }}</td>
+            <td><time [attr.datetime]="program.createdAt">{{ formatCreated(program.createdAt) }}</time></td>
+            <td><a [routerLink]="['/programs', program.id]">Redaguoti</a></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

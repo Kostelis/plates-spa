@@ -19,16 +19,18 @@ export function toPageError(error: unknown): PageError {
   }
 
   const problem = parseProblem(error.response);
+  const detail = detailOf(problem);
   if (error.status === 400 && Array.isArray(problem?.errors) && problem.errors.length > 0) {
     return { errors: problem.errors as ErrorItem[] };
   }
   if (error.status === 400 && isFieldErrors(problem?.errors)) {
     // The detail too, when sent: pages that show only a message keep showing it.
-    const detail = problem.detail;
-    return typeof detail === 'string' && detail !== '' ? { fieldErrors: problem.errors, message: detail } : { fieldErrors: problem.errors };
+    return detail
+      ? { fieldErrors: problem.errors, message: detail }
+      : { fieldErrors: problem.errors };
   }
-  if (typeof problem?.detail === 'string' && problem.detail !== '') {
-    return { message: problem.detail };
+  if (detail) {
+    return { message: detail };
   }
   return { message: UNREACHABLE };
 }
@@ -39,7 +41,17 @@ function isFieldErrors(errors: unknown): errors is Record<string, string[]> {
     return false;
   }
   const entries = Object.values(errors);
-  return entries.length > 0 && entries.every((messages) => Array.isArray(messages) && messages.every((m) => typeof m === 'string'));
+  return (
+    entries.length > 0 &&
+    entries.every(
+      (messages) => Array.isArray(messages) && messages.every((m) => typeof m === 'string'),
+    )
+  );
+}
+
+/** The problem's detail when it is a non-empty string. */
+function detailOf(problem: { detail?: unknown } | null): string | undefined {
+  return typeof problem?.detail === 'string' && problem.detail !== '' ? problem.detail : undefined;
 }
 
 function parseProblem(text: string): { errors?: unknown; detail?: unknown } | null {

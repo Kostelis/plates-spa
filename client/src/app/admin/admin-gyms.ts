@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { AdminClient, AdminGymResponse, Plan } from '../api/plates-api';
 import { PageError, toPageError, UNREACHABLE } from '../api/api-errors';
 
@@ -10,7 +10,7 @@ const planOptions: readonly { plan: Plan; label: string }[] = [
 
 const NAME_REQUIRED = 'Įveskite sporto salės pavadinimą';
 
-/** By name in Lithuanian order, for the loaded list and a created Gym alike (the API's order is the database's). */
+/** By name in Lithuanian order, for the loaded Gyms and a created one alike (the API's order is the database's). */
 const byName = (a: AdminGymResponse, b: AdminGymResponse): number => a.name.localeCompare(b.name, 'lt');
 
 /** One line for a failed request: the detail, else the first field message (a 400 without detail), else unreachable. */
@@ -33,10 +33,12 @@ export class AdminGyms {
   private readonly admin = inject(AdminClient);
 
   protected readonly planOptions = planOptions;
-  protected readonly gyms = signal<AdminGymResponse[] | null>(null);
+  /** As received: the loaded list, then each created Gym appended and each changed row replaced. */
+  private readonly gyms = signal<AdminGymResponse[] | null>(null);
+  protected readonly sortedGyms = computed(() => this.gyms()?.slice().sort(byName) ?? null);
   protected readonly loadError = signal<string | null>(null);
-  /** The Gym whose Plan change is waiting for the API; its select is disabled meanwhile. */
-  protected readonly savingPlanOf = signal<string | null>(null);
+  /** The Gyms whose Plan change is waiting for the API; their selects are disabled meanwhile. */
+  protected readonly savingPlans = signal<ReadonlySet<string>>(new Set());
   protected readonly planError = signal<string | null>(null);
 
   protected readonly name = signal('');
@@ -51,7 +53,7 @@ export class AdminGyms {
 
   constructor() {
     this.admin.gymsAll().subscribe({
-      next: (gyms) => this.gyms.set([...gyms].sort(byName)),
+      next: (gyms) => this.gyms.set(gyms),
       error: (error: unknown) => this.loadError.set(toPageError(error).message ?? UNREACHABLE),
     });
   }
@@ -64,18 +66,26 @@ export class AdminGyms {
   protected changePlan(gym: AdminGymResponse, event: Event): void {
     const select = event.target as HTMLSelectElement;
     this.planError.set(null);
-    this.savingPlanOf.set(gym.id);
+    this.savingPlans.update((ids) => new Set(ids).add(gym.id));
     this.admin.plan(gym.id, { plan: select.value }).subscribe({
       next: (updated) => {
-        this.savingPlanOf.set(null);
+        this.endSaving(gym.id);
         this.gyms.update((gyms) => gyms?.map((g) => (g.id === updated.id ? updated : g)) ?? null);
       },
       error: (error: unknown) => {
-        this.savingPlanOf.set(null);
+        this.endSaving(gym.id);
         // The row's data is unchanged, so nothing re-renders the select: it is put back by hand.
         select.value = gym.plan;
         this.planError.set(messageOf(toPageError(error)));
       },
+    });
+  }
+
+  private endSaving(gymId: string): void {
+    this.savingPlans.update((ids) => {
+      const rest = new Set(ids);
+      rest.delete(gymId);
+      return rest;
     });
   }
 
@@ -109,7 +119,7 @@ export class AdminGyms {
     this.admin.gyms({ name, alsoCoach: this.alsoCoach() }).subscribe({
       next: (created) => {
         this.busy.set(false);
-        this.gyms.update((gyms) => (gyms ? [...gyms, created.gym].sort(byName) : gyms));
+        this.gyms.update((gyms) => (gyms ? [...gyms, created.gym] : gyms));
         this.ownerLink.set(created.ownerInvitation.link);
         this.copyState.set('idle');
         this.name.set('');

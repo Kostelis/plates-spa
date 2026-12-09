@@ -52,6 +52,10 @@ dotnet user-secrets set "DemoData:Password" "<password>"         # optional, Dev
 dotnet run
 ```
 
+Outside Development the API does not migrate the database: apply migrations (`dotnet ef database update --project src/Plates.Api`) before starting it.
+
+Migrations: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Plates.Api --output-dir Data/Migrations`.
+
 ### Presenting the demo
 
 With `DEMO_PASSWORD` in `.env` (or the `DemoData:Password` user secret), the first Development start on an empty database seeds the design document's section 7 scenario: one Gym, a coach who is also the owner, and a client with the section 7 program and one earlier workout, computed by the engine. Both users log in with the configured password:
@@ -68,8 +72,6 @@ The flow in the browser, on http://localhost:4200 (`docker compose up --build`).
 3. In a second tab, sign in as `treneris@plates.example`. The client list shows Mantas Klientas with „Įstrigę pratimai“ 1; open the client to see both workouts' decisions with their reasons.
 4. Back in the client's tab, „Nauja treniruotė“ (Targets 65 kg and 42,5 kg). Type 1000 as the weight of squat set 2, fill in the reps of every set and save: the workout is rejected with „2-osios serijos svoris 1000 kg viršija 500 kg ribą“ under set 2, and nothing changes (reload: the Targets are still 65 kg and 42,5 kg; the coach's tab still shows two workouts).
 
-The deferred pages (owner, platform administrator, invitations, programs) have no client yet; their endpoints are used through the API.
-
 #### Through the API
 
 The same flow through the OpenAPI document or any HTTP client:
@@ -81,9 +83,21 @@ The same flow through the OpenAPI document or any HTTP client:
 
 To start again from the seeded state, reset the database volume: `docker compose down -v`, then `docker compose up`. A start on a database that already has a Gym seeds nothing; if seeding fails halfway, startup stops and asks for the same reset.
 
-Outside Development the API does not migrate the database: apply migrations (`dotnet ef database update --project src/Plates.Api`) before starting it.
+### Presenting the full journey
 
-Migrations: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Plates.Api --output-dir Data/Migrations`.
+The whole design-document scope in the browser, from the platform administrator to a logged workout. It needs `PLATFORM_ADMIN_EMAIL` and `PLATFORM_ADMIN_PASSWORD` in `.env` (the administrator is created at startup when both are set); start from a fresh volume (`docker compose down -v`, then `docker compose up --build`) and open http://localhost:4200 (also to present again). If `DEMO_PASSWORD` is set, the section 7 Gym is seeded as well; these steps do not touch it.
+
+Nothing sends emails: every invitation shows its link with „Kopijuoti“; copy it by hand and open it in another tab. Each tab keeps its own session (sessionStorage), so keep one tab per role side by side: administrator, owner, coach, client. Opening a link in a tab replaces that tab's session only once the invitation is accepted.
+
+1. **Administrator.** Sign in with the `.env` credentials; „Sporto salės“ lists the seeded Gym, if any. Under „Nauja sporto salė“ type a name (leave „Savininkas taip pat treneris“ off), „Sukurti“, copy the owner's link.
+2. **Owner.** In a new tab open the link: „Kvietimas į {Gym}“, role savininkas. Fill in name, email and password, „Prisijungti prie sporto salės“; the tab opens „Sporto salė“: Plan „Iki 5 klientų“, „Klientai: 0, laukiantys kvietimai: 0, iš viso 0 iš 5“.
+3. **Coach.** „Pakviesti trenerį“, copy the link, accept it in a new tab as the coach.
+4. **Client.** Back in the owner's tab (reload, so the new coach is in „Treneris“), choose the coach, „Pakviesti klientą“, copy the link and accept it in a new tab as the client. The client's start page says „Jums nepriskirta programa“.
+5. **Program.** In the coach's tab: „Programos“ → „Nauja programa“; name it, add Pritūpimas (3 serijos, 5–8 pakartojimai, 60 kg, +5 kg), „Išsaugoti“. Then „Klientai“ → the client's „Keisti programą“, choose the program, „Priskirti“.
+6. **Workout.** In the client's tab reload: Target Pritūpimas 60 kg. Log 60 × 8, 8, 8 and „Išsaugoti treniruotę“: 65 kg DIDINTI, „Naujas rekordas!“ (76,0).
+7. **Program edit.** In the coach's tab: „Programos“ → „Redaguoti“, add Spaudimas gulint (3 serijos, 6–10, 40 kg, +2,5 kg), „Išsaugoti“. The client's reloaded workout page shows squat 65 kg (Target and Record kept) and bench press 40 kg.
+8. **Plan limit.** In the owner's tab, invite four more clients (the links need not be accepted): „iš viso 5 iš 5“. The next „Pakviesti klientą“ is refused with „Pasiekta plano klientų riba (5). Norėdami pakviesti daugiau klientų, pakeiskite planą.“
+9. **Plan change.** In the administrator's tab, reload „Sporto salės“ (5 iš 5) and set the Gym's Plan to „Iki 30 klientų“. Back in the owner's tab, „Pakviesti klientą“ now shows a link.
 
 ## Build and test
 

@@ -6,6 +6,8 @@ const storageKey = 'plates.session';
 export const EXPIRED_NOTICE = 'Sesija baigėsi. Prisijunkite iš naujo.';
 
 export interface SessionUser {
+  /** Absent in a session stored before slice 07 (step 7); the owner's coach select then preselects nobody. */
+  userId?: string;
   displayName: string;
   roles: string[];
   gymName?: string;
@@ -47,7 +49,7 @@ export class Session {
   setUser(me: MeResponse): void {
     const stored = this.stored();
     if (stored) {
-      this.write({ ...stored, user: { displayName: me.displayName, roles: me.roles, gymName: me.gym?.name } });
+      this.write({ ...stored, user: { userId: me.userId, displayName: me.displayName, roles: me.roles, gymName: me.gym?.name } });
     }
   }
 

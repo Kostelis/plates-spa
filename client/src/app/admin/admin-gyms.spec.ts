@@ -1,4 +1,3 @@
-import { TestRequest } from '@angular/common/http/testing';
 import { AdminGymResponse, CreateGymResponse, MeResponse, Plan } from '../api/plates-api';
 import {
   AppHarness,
@@ -6,6 +5,7 @@ import {
   click,
   field,
   respond,
+  respondCreated,
   sentBody,
   settle,
   signInAs,
@@ -100,12 +100,6 @@ async function choosePlan(app: AppHarness, name: string, plan: Plan): Promise<vo
 /** The text shown with a field: its label, input and error messages. */
 function fieldText(app: AppHarness, label: string): string {
   return squash(field(app, label).closest('.field')?.textContent);
-}
-
-/** POST /admin/gyms answers 201 Created; app-harness's `respond` answers successes with 200. */
-async function respondCreated(app: AppHarness, request: TestRequest, body: unknown): Promise<void> {
-  request.flush(new Blob([JSON.stringify(body)], { type: 'application/json' }), { status: 201, statusText: 'Created' });
-  await settle(app);
 }
 
 function stubClipboard(writeText: (text: string) => Promise<void>): ReturnType<typeof vi.fn> {

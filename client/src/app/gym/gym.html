@@ -1,0 +1,83 @@
+<h1>Sporto salė</h1>
+
+@if (loadError(); as error) {
+  <p class="form-error" role="alert">{{ error }}</p>
+} @else if (usage(); as usage) {
+  <section class="usage">
+    <p class="gym-name">{{ usage.name }}</p>
+    <p>Planas: {{ planLabel(usage.plan) }}</p>
+    <p>{{ usageText(usage) }}</p>
+  </section>
+
+  <section class="invite">
+    <h2>Naujas kvietimas</h2>
+    @if (inviteError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+    <div class="actions">
+      <button type="button" [disabled]="busy()" (click)="inviteCoach()">Pakviesti trenerį</button>
+    </div>
+    <div class="client-invite">
+      <div class="field">
+        <label for="invite-coach">Treneris</label>
+        <select id="invite-coach" name="coachId" (change)="onCoachChange($event)">
+          <option value="" [selected]="coachId() === ''">—</option>
+          @for (coach of coaches(); track coach.id) {
+            <option [value]="coach.id" [selected]="coach.id === coachId()">{{ coach.displayName }}</option>
+          }
+        </select>
+        @for (message of coachErrors(); track message) {
+          <p class="field-error">{{ message }}</p>
+        }
+      </div>
+      <button type="button" [disabled]="busy()" (click)="inviteClient()">Pakviesti klientą</button>
+    </div>
+    @if (issued(); as issued) {
+      <app-invitation-link [label]="issued.label" [link]="issued.link" />
+    }
+  </section>
+
+  <section class="pending">
+    <h2>Laukiantys kvietimai</h2>
+    @if (revokeError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+    @if (reloadError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+    @if (invitations(); as invitations) {
+      @if (invitations.length === 0) {
+        <p class="notice">Laukiančių kvietimų nėra</p>
+      } @else {
+        <table class="invitations">
+          <thead>
+            <tr>
+              <th scope="col">Rolė</th>
+              <th scope="col">Pakvietė</th>
+              <th scope="col">Treneris</th>
+              <th scope="col">Galioja iki</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invitation of invitations; track invitation.id) {
+              <tr>
+                <td>{{ roleText(invitation) }}</td>
+                <td>{{ invitation.invitedBy?.displayName ?? 'Administratorius' }}</td>
+                <td>{{ invitation.coach?.displayName ?? '' }}</td>
+                <td><time [attr.datetime]="invitation.expiresAt">{{ formatExpiry(invitation.expiresAt) }}</time></td>
+                <td>
+                  <button type="button" [disabled]="revoking()" (click)="revoke(invitation)">Atšaukti</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    } @else {
+      <p class="loading" role="status">Kraunama…</p>
+    }
+  </section>
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

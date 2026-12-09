@@ -1,5 +1,4 @@
 // Helpers for the workout page tests, on top of the one seam (app-harness.ts).
-import { TestRequest } from '@angular/common/http/testing';
 import { TargetResponse } from '../app/api/plates-api';
 import { AppHarness, field, respond, settle, signInAs, type } from './app-harness';
 import { clientMe } from './fixtures';
@@ -135,11 +134,8 @@ export async function toggleSkip(app: AppHarness, exercise: string): Promise<voi
   await settle(app);
 }
 
-/** Answers POST /workouts with 201 Created; app-harness's `respond` answers successes with 200 (the replay). */
-export async function respondCreated(app: AppHarness, request: TestRequest, body: unknown): Promise<void> {
-  request.flush(new Blob([JSON.stringify(body)], { type: 'application/json' }), { status: 201, statusText: 'Created' });
-  await settle(app);
-}
+/** POST /workouts answers 201 Created (`respond` answers 200, the replay); the workout specs import it from here. */
+export { respondCreated } from './app-harness';
 
 // Node's process.env, typed here: the project has no @types/node. Node applies a TZ change at once.
 const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;

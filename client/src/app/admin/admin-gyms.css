@@ -50,27 +50,3 @@ form {
 form button {
   align-self: flex-start;
 }
-
-.link-box {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-}
-
-.link-label {
-  margin: 0 0 0.4rem;
-  font-weight: 600;
-}
-
-.link {
-  display: block;
-  user-select: all;
-  word-break: break-all;
-}
-
-.copy {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.6rem;
-}

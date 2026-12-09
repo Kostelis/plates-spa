@@ -35,6 +35,11 @@ export function toPageError(error: unknown): PageError {
   return { message: UNREACHABLE };
 }
 
+/** One line for a failed request: the detail, else the first field message (a 400 without detail), else unreachable. */
+export function messageOf(pageError: PageError): string {
+  return pageError.message ?? Object.values(pageError.fieldErrors ?? {}).flat()[0] ?? UNREACHABLE;
+}
+
 /** A non-empty `{ field: [messages] }` object. */
 function isFieldErrors(errors: unknown): errors is Record<string, string[]> {
   if (typeof errors !== 'object' || errors === null || Array.isArray(errors)) {

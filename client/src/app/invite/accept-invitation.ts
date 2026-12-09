@@ -6,6 +6,7 @@ import { AccountsClient, ApiException, InvitationLookupResponse, InvitationsClie
 import { toPageError, UNREACHABLE } from '../api/api-errors';
 import { startPageFor } from '../auth/guards';
 import { Session } from '../auth/session';
+import { roleName } from '../shared/roles';
 import { APP_LOCALE } from '../../locale';
 
 type Page =
@@ -24,8 +25,6 @@ const emptyTexts: Record<Field, string> = {
   email: 'Įveskite el. paštą',
   password: 'Įveskite slaptažodį',
 };
-
-const roleNames: Record<string, string> = { client: 'klientas', coach: 'treneris', owner: 'savininkas' };
 
 /** The accept answers that mean the link died meanwhile: not found (404), used (409), expired or revoked (410). */
 const unusableStatuses = [404, 409, 410];
@@ -81,7 +80,7 @@ export class AcceptInvitation {
 
   /** „Rolė: klientas“, „Rolės: treneris, savininkas“, in the API's order. */
   protected rolesText(roles: readonly string[]): string {
-    const names = roles.map((role) => roleNames[role] ?? role).join(', ');
+    const names = roles.map((role) => roleName(role).toLowerCase()).join(', ');
     return `${roles.length === 1 ? 'Rolė' : 'Rolės'}: ${names}`;
   }
 

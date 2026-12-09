@@ -1,5 +1,15 @@
 <h1>Klientai</h1>
 
+<section class="invite">
+  <button type="button" [disabled]="inviting()" (click)="inviteClient()">Pakviesti klientą</button>
+  @if (inviteError(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
+  @if (inviteLink(); as link) {
+    <app-invitation-link label="Kliento kvietimo nuoroda" [link]="link" />
+  }
+</section>
+
 @if (loadError(); as error) {
   <p class="form-error" role="alert">{{ error }}</p>
 } @else if (clients(); as clients) {

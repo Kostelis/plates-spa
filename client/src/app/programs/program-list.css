@@ -3,21 +3,7 @@
 }
 
 .programs {
-  border-collapse: collapse;
-  min-width: 30rem;
-}
-
-.programs th,
-.programs td {
-  padding: 0.5rem 1rem 0.5rem 0;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-}
-
-.programs thead th {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
+  min-width: min(30rem, 100%);
 }
 
 .loading {

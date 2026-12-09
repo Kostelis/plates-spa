@@ -1,89 +1,346 @@
-/* The one global stylesheet: plain HTML, no UI kit. */
+/* The one global stylesheet: plain CSS, no UI kit. Tokens from the author's mobile prototype (docs/design/figma/);
+   colours appear only here, every other rule and component stylesheet uses the custom properties. */
 :root {
-  --fg: #1d232a;
-  --muted: #5b6672;
-  --accent: #1f5fa8;
-  --danger: #b3261e;
-  --header-bg: #1d232a;
-  --header-fg: #ffffff;
-  --border: #d5dbe1;
-  /* Decision colours, shared by the decision badges and the coach's highlights: amber (--warning-bg) for Failure and
-     Deload and a Stuck count above zero; --limit-bg for RIBA and a Limit row. */
-  --neutral-bg: #eef4fb;
-  --increase-bg: #e3f3e6;
-  --limit-bg: #fdecea;
-  --warning-bg: #fff4e0;
-  --success: #1e7a34;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Surfaces, darkest to lightest. */
+  --bg: #0e0e13;
+  --surface: #18181f;
+  --surface-raised: #23232d;
+  --inset: #08080d;
+  --border: #2e2e3a;
+
+  /* Text. */
+  --fg: #f5f5f7;
+  --muted: #a1a1aa;
+
+  /* Accent: primary button and current pill (--accent), links and focus (--accent-fg), selected rows (--accent-tint). */
+  --accent: #7c3aed;
+  --accent-fg: #a78bfa;
+  --accent-tint: #2a1f45;
+
+  /* Meaning colours, each with a tint for its badge or highlight background: DIDINTI and a done set (success), records
+     (record), errors and RIBA (danger), NESĖKMĖ, MAŽINTI and a Stuck count above zero (warning). */
+  --success: #22c55e;
+  --success-tint: #13291d;
+  --record: #f5c542;
+  --record-tint: #3a3115;
+  --danger: #f472b6;
+  --danger-tint: #2b1424;
+  --danger-fill: #be185d;
+  --warning: #f59e0b;
+  --warning-tint: #33240a;
+
+  /* Radii: cards, rows and tiles, inputs, badges, pills. */
+  --radius-card: 16px;
+  --radius-row: 12px;
+  --radius-input: 10px;
+  --radius-badge: 6px;
+  --radius-pill: 999px;
+
+  /* Spacing on a 4 px scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--fg);
+  background: var(--bg);
   line-height: 1.5;
 }
 
+/* Base elements */
+
 body {
   margin: 0;
+  min-height: 100vh;
 }
 
-input {
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--accent-fg);
+}
+
+/* Focus: one visible ring on every interactive element. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-fg);
+  outline-offset: 2px;
+}
+
+/* Inputs and selects sit inset, darker than the surface around them. */
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
   font: inherit;
-  padding: 0.4rem 0.5rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-input);
+  background: var(--inset);
+  color: var(--fg);
 }
 
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--surface);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Chrome draws a select a few pixels shorter than an input; same height as inputs and buttons so they line up:
+   line height 1.5 + the input's vertical padding (--space-2 × 2) + its 1 px border × 2. */
+select {
+  box-sizing: border-box;
+  height: calc(1.5em + 2 * var(--space-2) + 2px);
+  padding-block: 0;
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+}
+
+/* Buttons: primary (violet) by default, .secondary raised, .danger filled pink. */
 button {
   font: inherit;
-  padding: 0.4rem 0.9rem;
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--accent);
-  border-radius: 4px;
+  border-radius: var(--radius-input);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--fg);
   cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+button.secondary {
+  border-color: var(--border);
+  background: var(--surface-raised);
+}
+
+button.danger {
+  border-color: var(--danger-fill);
+  background: var(--danger-fill);
 }
 
 button:disabled {
-  opacity: 0.6;
-  cursor: default;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
-.app-header button {
-  background: transparent;
-  border-color: currentColor;
+/* Tables: each body row is a rounded row card, rows apart by border-spacing. */
+table {
+  border-collapse: separate;
+  border-spacing: 0 var(--space-2);
 }
+
+th,
+td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+}
+
+thead th {
+  padding-block: 0 var(--space-1);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+tbody > tr > th,
+tbody > tr > td {
+  background: var(--surface);
+}
+
+tbody > tr > :first-child {
+  border-radius: var(--radius-row) 0 0 var(--radius-row);
+}
+
+tbody > tr > :last-child {
+  border-radius: 0 var(--radius-row) var(--radius-row) 0;
+}
+
+tbody > tr > :only-child {
+  border-radius: var(--radius-row);
+}
+
+/* Messages */
 
 .field-error,
 .form-error {
-  margin: 0.2rem 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--danger);
 }
 
 .notice {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-3) var(--space-4);
   border-left: 4px solid var(--accent);
-  background: var(--neutral-bg);
+  border-radius: var(--radius-row);
+  background: var(--surface);
 }
 
-/* A decision's label (DIDINTI, RIBA, ...), coloured by its code: the workout result and a client's decisions. */
+/* Shared patterns: pages use these classes and never restyle their own copies. */
+
+/* A card: a section of a page (an exercise, a form, the login box). */
+.card {
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* A row card: one item of a list. Add .selectable when the whole row is a choice (a radio option), and .selected (or a
+   checked input inside it) for the chosen one. */
+.row-card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+}
+
+.row-card.selectable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.row-card.selectable:hover {
+  background: var(--surface-raised);
+}
+
+/* Keyboard focus on the row's input rings the whole row, not the input; other controls in the row keep their own ring. */
+.row-card.selectable:has(input:focus-visible) {
+  outline: 2px solid var(--accent-fg);
+  outline-offset: 2px;
+}
+
+.row-card.selectable input:focus-visible {
+  outline: none;
+}
+
+.row-card.selected,
+.row-card.selectable:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+/* A stat tile: one number (.tile-value) with its muted label (.tile-label), e.g. a plan usage count. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-row);
+  background: var(--surface-raised);
+}
+
+.tile-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* A badge: a short coloured label. Variants: the decision codes (.badge-Increase ... .badge-Limit, by DecisionCode),
+   IŠLAIKYTI the neutral one (.badge-Hold), a record (.badge-record) and a warning (.badge-warning, e.g. a Stuck count). .code / .code-{DecisionCode} are the
+   same badges under the names the workout result and a client's decisions use. */
+.badge,
 .code {
   display: inline-block;
-  margin-right: 0.5rem;
-  padding: 0 0.4rem;
-  border-radius: 3px;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-badge);
   font-weight: 700;
-  background: var(--neutral-bg);
+  background: var(--surface-raised);
+  color: var(--fg);
 }
 
+.badge-Hold,
+.code-Hold {
+  background: var(--surface-raised);
+  color: var(--fg);
+}
+
+.badge-Increase,
 .code-Increase {
-  background: var(--increase-bg);
+  background: var(--success-tint);
+  color: var(--success);
 }
 
+.badge-Failure,
+.badge-Deload,
+.badge-warning,
+.code-Failure,
+.code-Deload {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
+.badge-Limit,
 .code-Limit {
-  background: var(--limit-bg);
+  background: var(--danger-tint);
   color: var(--danger);
 }
 
-.code-Failure,
-.code-Deload {
-  background: var(--warning-bg);
+.badge-record {
+  background: var(--record-tint);
+  color: var(--record);
+}
+
+/* A pill: a rounded link or chip, e.g. the header's page links; .current (or aria-current="page") is the current one. */
+.pill {
+  display: inline-block;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.pill:hover {
+  background: var(--border);
+}
+
+.pill.current,
+.pill[aria-current='page'] {
+  background: var(--accent);
+  color: var(--fg);
 }
 
 /* Read by screen readers (and the tests' label lookup), not shown: e.g. each set input's full label. */

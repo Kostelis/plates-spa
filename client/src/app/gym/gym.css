@@ -10,6 +10,9 @@
 .invite,
 .pending {
   margin-top: 2rem;
+}
+
+.invite {
   max-width: 40rem;
 }
 
@@ -36,21 +39,7 @@
 }
 
 .invitations {
-  border-collapse: collapse;
-  min-width: 36rem;
-}
-
-.invitations th,
-.invitations td {
-  padding: 0.5rem 1rem 0.5rem 0;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-}
-
-.invitations thead th {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
+  min-width: min(36rem, 100%);
 }
 
 .loading {

@@ -1,19 +1,5 @@
 .gyms {
-  border-collapse: collapse;
-  min-width: 32rem;
-}
-
-.gyms th,
-.gyms td {
-  padding: 0.5rem 1rem 0.5rem 0;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-}
-
-.gyms thead th {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
+  min-width: min(32rem, 100%);
 }
 
 .loading {

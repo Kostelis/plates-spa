@@ -1,4 +1,4 @@
-import { failNetwork, respond, signInAs, visibleText } from '../../testing/app-harness';
+import { failNetwork, respond, settle, signInAs, visibleText } from '../../testing/app-harness';
 import { IEVA_ID, MANTAS_ID, serverErrorProblem } from '../../testing/coach-fixtures';
 import {
   clickLink,
@@ -7,6 +7,7 @@ import {
   isHighlighted,
   link,
   openClientList,
+  rowLink,
   stuckCell,
 } from '../../testing/coach-pages';
 import { coachOwnerMe } from '../../testing/fixtures';
@@ -56,6 +57,20 @@ describe('Client list (coach)', () => {
 
     expect(app.router.url).toBe(`/clients/${MANTAS_ID}`);
     app.http.expectOne(decisionsUrl(MANTAS_ID));
+  });
+
+  it("has „Keisti programą“ in each row, linking to /clients/{clientId}/program, and opens the client's assignment", async () => {
+    const app = await openClientList();
+
+    expect(rowLink(app, 'Mantas Klientas', 'Keisti programą').getAttribute('href')).toBe(`/clients/${MANTAS_ID}/program`);
+    expect(rowLink(app, 'Ieva Klientė', 'Keisti programą').getAttribute('href')).toBe(`/clients/${IEVA_ID}/program`);
+
+    rowLink(app, 'Mantas Klientas', 'Keisti programą').click();
+    await settle(app);
+
+    expect(app.router.url).toBe(`/clients/${MANTAS_ID}/program`);
+    app.http.expectOne('/api/clients');
+    app.http.expectOne('/api/programs');
   });
 
   it('shows „Kraunama…“ and no table until GET /api/clients is answered', async () => {

@@ -1,0 +1,47 @@
+<p class="back"><a routerLink="/clients">← Visi klientai</a></p>
+
+@let p = page();
+@if (p.state === 'error') {
+  <p class="form-error" role="alert">{{ p.message }}</p>
+} @else if (p.state === 'notFound') {
+  <p class="notice">Klientas nerastas</p>
+} @else if (p.state === 'ready') {
+  <h1>{{ p.client.displayName }}</h1>
+  <p class="current">
+    Dabartinė programa:
+    <span [class.muted]="!p.client.activeProgramName">{{ p.client.activeProgramName ?? 'Programa nepriskirta' }}</span>
+  </p>
+
+  @if (p.programs.length === 0) {
+    <p class="notice">Programų dar nėra</p>
+    <p><a routerLink="/programs/new">Nauja programa</a></p>
+  } @else {
+    <fieldset class="programs">
+      <legend>Pasirinkite programą</legend>
+      @for (program of p.programs; track program.id) {
+        <label class="option">
+          <input
+            type="radio"
+            name="program"
+            [value]="program.id"
+            [checked]="selected() === program.id"
+            (change)="selected.set(program.id)"
+          />
+          {{ program.name }}
+        </label>
+      }
+    </fieldset>
+
+    <p class="warning">
+      Priskyrus programą, visų jos pratimų tikslai prasidės nuo pradinio svorio, nesėkmių skaitikliai – nuo 0; rekordai
+      išlieka.
+    </p>
+
+    @if (saveError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+    <button type="button" [disabled]="saving() || selected() === null" (click)="assign()">Priskirti</button>
+  }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}

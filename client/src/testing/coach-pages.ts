@@ -2,6 +2,7 @@
 import { ClientSummaryResponse, WorkoutResponse } from '../app/api/plates-api';
 import { AppHarness, respond, settle, signInAs } from './app-harness';
 import { MANTAS_ID, section7Clients, section7Decisions } from './coach-fixtures';
+import { coachPrograms, PROGRAMS_URL } from './program-fixtures';
 import { coachOwnerMe } from './fixtures';
 
 export const decisionsUrl = (clientId: string): string => `/api/clients/${clientId}/decisions`;
@@ -95,4 +96,57 @@ export function outcomeText(app: AppHarness, workoutIndex: number, exercise: str
 /** Whether the element is highlighted for the coach's attention (a Stuck count above zero, a Limit row). */
 export function isHighlighted(element: HTMLElement): boolean {
   return element.classList.contains('attention');
+}
+
+/** The link `text` in the client list row of `name`, e.g. „Keisti programą“. */
+export function rowLink(app: AppHarness, name: string, text: string): HTMLAnchorElement {
+  const found = Array.from(clientRow(app, name).querySelectorAll('a')).find((a) => squash(a.textContent) === text);
+  if (!found) {
+    throw new Error(`No link "${text}" in the row of "${name}".`);
+  }
+  return found;
+}
+
+/**
+ * Opens the assignment page of `clientId` from the client list's „Keisti programą“ and answers both requests the page
+ * sends: GET /api/clients with `clients` and GET /api/programs with `programs` (each as a body, or a problem with its status).
+ */
+export async function openAssignment(
+  clientId: string = MANTAS_ID,
+  {
+    clients = section7Clients as unknown,
+    clientsStatus = 200,
+    programs = coachPrograms as unknown,
+    programsStatus = 200,
+  }: { clients?: unknown; clientsStatus?: number; programs?: unknown; programsStatus?: number } = {},
+): Promise<AppHarness> {
+  const app = await openClientList();
+  await app.router.navigateByUrl(`/clients/${clientId}/program`);
+  await settle(app);
+  await respond(app, app.http.expectOne('/api/clients'), clients, clientsStatus);
+  await respond(app, app.http.expectOne(PROGRAMS_URL), programs, programsStatus);
+  return app;
+}
+
+/** The radio option of the program `name` on the assignment page. */
+export function programOption(app: AppHarness, name: string): HTMLInputElement {
+  const label = Array.from(app.root.querySelectorAll('label')).find((l) => squash(l.textContent) === name);
+  const input = label?.querySelector<HTMLInputElement>('input[type="radio"]');
+  if (!input) {
+    throw new Error(`No program option "${name}".`);
+  }
+  return input;
+}
+
+/** Chooses the program `name` as the user does (a click on its radio button). */
+export async function chooseProgram(app: AppHarness, name: string): Promise<void> {
+  programOption(app, name).click();
+  await settle(app);
+}
+
+/** The names of the program options in the order shown. */
+export function programOptions(app: AppHarness): string[] {
+  return Array.from(app.root.querySelectorAll('label'))
+    .filter((l) => l.querySelector('input[type="radio"]'))
+    .map((l) => squash(l.textContent));
 }

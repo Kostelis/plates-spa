@@ -22,6 +22,7 @@
           <th scope="col">Klientas</th>
           <th scope="col">Programa</th>
           <th scope="col">Įstrigę pratimai</th>
+          <th scope="col"></th>
         </tr>
       </thead>
       <tbody>
@@ -30,6 +31,7 @@
             <td><a [routerLink]="['/clients', client.clientId]">{{ client.displayName }}</a></td>
             <td [class.muted]="!client.activeProgramName">{{ client.activeProgramName ?? 'Programa nepriskirta' }}</td>
             <td class="stuck" [class.attention]="client.stuck > 0">{{ client.stuck }}</td>
+            <td><a [routerLink]="['/clients', client.clientId, 'program']">Keisti programą</a></td>
           </tr>
         }
       </tbody>

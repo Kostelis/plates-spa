@@ -57,8 +57,6 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
-  color: var(--fg);
 }
 
 h1,
@@ -109,7 +107,8 @@ input[type='radio'] {
   height: 1.1rem;
 }
 
-/* Chrome draws a select a few pixels shorter than an input; same height as inputs and buttons so they line up. */
+/* Chrome draws a select a few pixels shorter than an input; same height as inputs and buttons so they line up:
+   line height 1.5 + the input's vertical padding (--space-2 × 2) + its 1 px border × 2. */
 select {
   box-sizing: border-box;
   height: calc(1.5em + 2 * var(--space-2) + 2px);
@@ -239,13 +238,13 @@ tbody > tr > :only-child {
   background: var(--surface-raised);
 }
 
-/* Keyboard focus rings the whole row, not the input inside it. */
-.row-card.selectable:has(:focus-visible) {
+/* Keyboard focus on the row's input rings the whole row, not the input; other controls in the row keep their own ring. */
+.row-card.selectable:has(input:focus-visible) {
   outline: 2px solid var(--accent-fg);
   outline-offset: 2px;
 }
 
-.row-card.selectable :focus-visible {
+.row-card.selectable input:focus-visible {
   outline: none;
 }
 

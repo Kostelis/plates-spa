@@ -12,6 +12,7 @@
 - [ ] Uses only the shared classes from 01 (`.card`, `.row-card`, `.tile`, `.badge`, `.pill`) and the tokens; defines no new shared pattern and no raw colour. Page-specific layout (the set row's columns, the dimmed state) lives in the page's own stylesheet.
 - [ ] Workout page: exercise cards; set rows in columns (set number, Target, weight, reps); inset fields; a removed set and a skipped exercise dimmed but still readable (AA contrast on the dimmed text); the add/remove set controls as small secondary buttons.
 - [ ] Save result: per exercise the decision badge, the reason, the next Target and the Record; the „Naujas rekordas!“ badge in the record variant; validation errors under the set or exercise they belong to stay where they are and readable.
+- [ ] Decision labels: in `workout.html` and `client-decisions.html` switch `code code-{{…}}` to `badge badge-{{…}}`, then remove the `.code` / `.code-*` aliases from `styles.css` (no spec references `.code`).
 - [ ] Client decisions page: one `.card` per workout (date as the card heading), decision rows laid out as on the workout result, the same badges.
 - [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.

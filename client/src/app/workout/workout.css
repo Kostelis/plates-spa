@@ -74,10 +74,6 @@
   background: none;
 }
 
-.sets input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
-
 .result-title {
   font-size: 1.3rem;
 }

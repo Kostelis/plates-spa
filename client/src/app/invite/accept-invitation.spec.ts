@@ -215,6 +215,7 @@ describe('Accepting an invitation', () => {
   });
 
   it.each([
+    [404, 'Kvietimas nerastas'],
     [409, 'Kvietimas jau panaudotas'],
     [410, 'Kvietimas atšauktas'],
   ])("shows the server's message and no form when accepting answers %i (%s)", async (status, detail) => {

@@ -24,14 +24,14 @@
 
 ## Implementation notes
 
-- Page `client/src/app/invite/accept-invitation.{ts,html,css}`, route `invite/:token` without a guard. The lookup runs once on load; any failure (404, 409, 410, unreachable) shows the message under the heading „Kvietimas“ and no form.
+- Page `client/src/app/invite/accept-invitation.{ts,html,css}`, route `invite/:token` without a guard. The lookup runs on load and again when another link opens in the same tab; any failure (404, 409, 410, unreachable) shows the message under the heading „Kvietimas“ and no form.
 - Accept: the empty-field texts are caught in the client (name and email trimmed, the password as typed). On 200 the token is stored with `Session.begin` (replacing any session in the tab), then `GET /me`, then `startPageFor`, as the login page does. Until the 200, an existing session is untouched; if `GET /me` fails after it, see the „Paskyra sukurta …“ note below. A 400's `{ field: [messages] }` shows under name, email and password; a field's server message clears when the field is edited.
 - `auth.interceptor.ts`: `isPublic` skips the token for login, `GET …/invitations/{token}` and `POST …/invitations/{token}/accept`, so the page works in a tab signed in as someone else or with an expired session (without it, an expired session would send the invitee to login). The inviter's calls on the same path (list, create, `DELETE /invitations/{id}`) keep the token; `auth.interceptor.spec.ts` (3 cases, approved 2026-12-09) proves it.
 - `toPageError` shows the `detail` of a 410 too (status list 400, 401, 404, 409, 410).
 - The expiry shows as `yyyy-MM-dd HH:mm` in the browser's time zone; the role names follow the API's order (`client`, `coach`, `owner`).
 - `InvitationSettings.BaseUrl` comment now names the accept page. No npm or NuGet package.
 - Review fixes: the token comes from `paramMap`, so a second link opened in the same tab (the router reuses the component) loads that Invitation afresh; an expired session in the tab is ended quietly on load, so the header does not show the old user; the heading „Kvietimas“ shows while the lookup runs.
-- Account created but `GET /me` failed (review finding, author's decision 2026-12-09): the half-begun session ends as before, the form closes and the page shows „Paskyra sukurta. Prisijunkite su savo el. paštu ir slaptažodžiu.“ with a link „Prisijungti“ to `/login`; a 401 there is left to the interceptor, which opens the login page.
+- Account created but `GET /me` failed (review finding, author's decision 2026-12-09): the half-begun session ends as before, the form closes and the page shows „Paskyra sukurta. Prisijunkite su savo el. paštu ir slaptažodžiu.“ with a link „Prisijungti“ to `/login`; a 401 there is left to the interceptor, which opens the login page, and its „Sesija baigėsi…“ notice stays (review of 2026-12-09). The `GET /me` failure has its own handler inside the accept's `switchMap`, so the outer handler covers only the accept's failures.
 - Tests: 19 in `accept-invitation.spec.ts` and 3 in `auth.interceptor.spec.ts`, approved by the author before the implementation, plus one added after the review (accept 200, `GET /me` fails on the network → the text, the link, no form, nothing stored); no approved test changed.
 
 ## Deviations
@@ -40,3 +40,4 @@
 - A 404 on accept (the Invitation is gone) also hides the form, as 409 and 410 do; the slice names only 409 and 410.
 - Texts approved after the review (2026-12-09): the browser tab title „Kvietimas · Plates“, the heading „Kvietimas“ (while loading, above a closed link's message and after the account is created), „Paskyra sukurta. Prisijunkite su savo el. paštu ir slaptažodžiu.“ and the link „Prisijungti“.
 - Added after the review: the test and the „Paskyra sukurta …“ state above; the 404-on-accept deviation approved 2026-12-09.
+- Approved test changed with the author's consent (review of 2026-12-09): the accept-failure `it.each` in `accept-invitation.spec.ts` gains the row `[404, 'Kvietimas nerastas']`, so the 404-on-accept deviation is tested.

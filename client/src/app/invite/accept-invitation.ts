@@ -1,7 +1,7 @@
 import { formatDate } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, EMPTY, map, Observable, of, switchMap } from 'rxjs';
 import { AccountsClient, ApiException, InvitationLookupResponse, InvitationsClient } from '../api/plates-api';
 import { toPageError, UNREACHABLE } from '../api/api-errors';
 import { startPageFor } from '../auth/guards';
@@ -46,7 +46,7 @@ export class AcceptInvitation {
   private readonly accounts = inject(AccountsClient);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
-  private token = '';
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly page = signal<Page>({ state: 'loading' });
   protected readonly values = signal<Record<Field, string>>({ name: '', email: '', password: '' });
@@ -64,12 +64,11 @@ export class AcceptInvitation {
     }
 
     // The router reuses this component when a second link is opened in the same tab, so each token starts afresh.
-    inject(ActivatedRoute)
-      .paramMap.pipe(
+    this.route.paramMap
+      .pipe(
         switchMap((params) => {
-          this.token = params.get('token') ?? '';
           this.reset();
-          return this.invitations.invitationsGET(this.token).pipe(
+          return this.invitations.invitationsGET(params.get('token') ?? '').pipe(
             map((invitation): Page => ({ state: 'open', invitation })),
             catchError((error: unknown) =>
               of<Page>({ state: 'closed', message: toPageError(error).message ?? UNREACHABLE }),
@@ -93,7 +92,7 @@ export class AcceptInvitation {
 
   /** The empty-field text after a submit, otherwise the server's messages for the field. */
   protected errorsFor(field: Field): string[] {
-    if (this.submitted() && this.trimmed(field) === '') {
+    if (this.submitted() && this.valueToSend(field) === '') {
       return [emptyTexts[field]];
     }
     return this.serverErrors()[field] ?? [];
@@ -110,23 +109,22 @@ export class AcceptInvitation {
     this.submitted.set(true);
     this.serverErrors.set({});
     this.error.set(null);
-    const name = this.trimmed('name');
-    const email = this.trimmed('email');
-    const password = this.trimmed('password');
+    const name = this.valueToSend('name');
+    const email = this.valueToSend('email');
+    const password = this.valueToSend('password');
     if (name === '' || email === '' || password === '') {
       return;
     }
 
     this.busy.set(true);
-    let signedIn = false;
+    const token = this.route.snapshot.paramMap.get('token') ?? '';
     this.invitations
-      .accept(this.token, { name, email, password })
+      .accept(token, { name, email, password })
       .pipe(
         switchMap((login) => {
           // Stored first, replacing any session in the tab, so that the interceptor sends the new token with GET /me.
           this.session.begin(login.token, login.expiresAt);
-          signedIn = true;
-          return this.accounts.me();
+          return this.accounts.me().pipe(catchError((error: unknown) => this.showCreated(error)));
         }),
       )
       .subscribe({
@@ -134,17 +132,11 @@ export class AcceptInvitation {
           this.session.setUser(me);
           void this.router.navigateByUrl(startPageFor(me.roles));
         },
+        // Only the accept's own failures: GET /me's are handled by showCreated.
         error: (error: unknown) => {
           this.busy.set(false);
           const pageError = toPageError(error);
-          if (signedIn) {
-            // GET /me failed after the user was created: the half-begun session ends, as on the login page, and the
-            // form closes, since a second accept would only answer „Kvietimas jau panaudotas“. A 401 never gets here
-            // usefully: the interceptor has already opened the login page.
-            this.session.signOut();
-            this.session.clearNotice();
-            this.page.set({ state: 'created' });
-          } else if (error instanceof ApiException && unusableStatuses.includes(error.status)) {
+          if (error instanceof ApiException && unusableStatuses.includes(error.status)) {
             this.page.set({ state: 'closed', message: pageError.message ?? UNREACHABLE });
           } else if (pageError.fieldErrors) {
             this.serverErrors.set(pageError.fieldErrors);
@@ -154,6 +146,20 @@ export class AcceptInvitation {
           }
         },
       });
+  }
+
+  /**
+   * GET /me failed after the user was created: the half-begun session ends, as on the login page, and the form
+   * closes, since a second accept would only answer „Kvietimas jau panaudotas“. After a 401 the interceptor has already
+   * opened the login page with „Sesija baigėsi…“; that notice stays.
+   */
+  private showCreated(error: unknown): Observable<never> {
+    this.session.signOut();
+    if (!(error instanceof ApiException && error.status === 401)) {
+      this.session.clearNotice();
+    }
+    this.page.set({ state: 'created' });
+    return EMPTY;
   }
 
   private reset(): void {
@@ -166,7 +172,7 @@ export class AcceptInvitation {
   }
 
   /** Name and email as sent (trimmed); the password exactly as typed. */
-  private trimmed(field: Field): string {
+  private valueToSend(field: Field): string {
     const value = this.values()[field];
     return field === 'password' ? value : value.trim();
   }

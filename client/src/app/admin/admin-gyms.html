@@ -1,0 +1,85 @@
+<h1>Sporto salės</h1>
+
+@if (loadError(); as error) {
+  <p class="form-error" role="alert">{{ error }}</p>
+} @else if (gyms(); as gyms) {
+  @if (planError(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
+  @if (gyms.length === 0) {
+    <p class="notice">Sporto salių dar nėra</p>
+  } @else {
+    <table class="gyms">
+      <thead>
+        <tr>
+          <th scope="col">Sporto salė</th>
+          <th scope="col">Planas</th>
+          <th scope="col">Klientai</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (gym of gyms; track gym.id) {
+          <tr>
+            <td>{{ gym.name }}</td>
+            <td>
+              <select
+                [attr.aria-label]="'Planas: ' + gym.name"
+                [disabled]="savingPlanOf() === gym.id"
+                (change)="changePlan(gym, $event)"
+              >
+                @for (option of planOptions; track option.plan) {
+                  <option [value]="option.plan" [selected]="option.plan === gym.plan">{{ option.label }}</option>
+                }
+              </select>
+            </td>
+            <td>{{ clientsText(gym) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else {
+  <p class="loading" role="status">Kraunama…</p>
+}
+
+<section class="new-gym">
+  <h2>Nauja sporto salė</h2>
+  <form (submit)="create($event)" novalidate>
+    <div class="field">
+      <label for="gym-name">Pavadinimas</label>
+      <input id="gym-name" name="name" type="text" [value]="name()" (input)="onNameInput($event)" />
+      @for (message of nameErrors(); track message) {
+        <p class="field-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="checkbox">
+      <input id="also-coach" name="alsoCoach" type="checkbox" [checked]="alsoCoach()" (change)="onAlsoCoachChange($event)" />
+      <label for="also-coach">Savininkas taip pat treneris</label>
+    </div>
+
+    <button type="submit" [disabled]="busy()">Sukurti</button>
+
+    @if (createError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+  </form>
+
+  @if (ownerLink(); as link) {
+    <div class="link-box" role="status">
+      <p class="link-label">Savininko kvietimo nuoroda</p>
+      <code class="link">{{ link }}</code>
+      <div class="copy">
+        <button type="button" (click)="copy(link)">Kopijuoti</button>
+        @switch (copyState()) {
+          @case ('copied') {
+            <span>Nukopijuota</span>
+          }
+          @case ('failed') {
+            <span class="form-error">Nepavyko nukopijuoti. Pažymėkite nuorodą ir nukopijuokite ją.</span>
+          }
+        }
+      </div>
+    </div>
+  }
+</section>

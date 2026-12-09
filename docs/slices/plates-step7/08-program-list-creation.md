@@ -4,7 +4,7 @@
 
 **Blocked by:** 04.
 
-**Status:** not started
+**Status:** done
 
 **Branch:** before any change, create `step7-client-programs` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 
@@ -23,4 +23,14 @@
 
 ## Implementation notes
 
-(Filled in while the slice is built.)
+- Pages: `client/src/app/programs/program-list.{ts,html,css}` (replaces the slice 04 placeholder; the heading „Programos“ shows while loading, so `navigation.spec.ts` is unchanged) and `client/src/app/programs/program-form.{ts,html,css}` at `/programs/new` (`roleGuard('coach')`, title „Nauja programa · Plates“). No package.
+- Tests (approved 2026-12-09 with the UI texts): `programs/program-list.spec.ts` (6), `programs/program-form.spec.ts` (20, 23 runs with the Deload `it.each`), fixtures `testing/program-fixtures.ts`. No approved test changed.
+- Approved texts: list „Pavadinimas“, „Pratimai“, „Sukurta“, „Redaguoti“, „Nauja programa“, „Programų dar nėra“; form „Nauja programa“, „Pratimas Nr. {n}“, „Pavadinimas“, „Pratimas“ (empty option „—“), „Serijos“, „Min. pakartojimų“, „Maks. pakartojimų“, „Pradinis svoris, kg“, „Prieaugis, kg“, „Mažinimo dydis, %“, „Nesėkmių riba“, „Pridėti pratimą“, „Aukštyn“, „Žemyn“, „Pašalinti“, „Išsaugoti“, „Atšaukti“; client checks „Programos pavadinimas negali būti tuščias“ (the API's text), „Pasirinkite pratimą“, „Įveskite sveikąjį skaičių“, „Įveskite svorį skaičiumi“ (the workout form's), „Įveskite procentus skaičiumi“.
+- **Deload percentage:** converted to a fraction by moving the decimal point in the typed text („2,3“ → 0.023), never by dividing, so no floating-point residue is sent.
+- **Row errors follow the row:** each row has a key; a 400 item's `exerciseIndex` is mapped to the key of the row sent at that index, so moving a row keeps its error with it.
+- **Author's decisions (2026-12-09):** a name of only spaces passes the client check and the server's trimmed check answers it (above the form); „Redaguoti“ links `/programs/{id}`, which falls through to the start page until slice 09 adds the route.
+- **Pre-commit check (/code-review medium):** the two findings above were already the author's decisions, kept. Left as nits: an ASP.NET keyed 400 (`fieldErrors`) shows one line above the form (as `messageOf` does elsewhere; the form always sends numbers, so binding errors are not expected); a whole number too large for `int` is sent as typed, and the engine answers „Netinkami schemos parametrai“ under that row (checked in `ProgressionSchemeBase`/`DoubleProgressionScheme`), no 500.
+
+## Deviations
+
+- None.

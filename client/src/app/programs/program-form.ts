@@ -1,0 +1,257 @@
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { CatalogueClient, CatalogueExerciseResponse, CreateProgramRequest, ProgramExerciseRequest, ProgramsClient } from '../api/plates-api';
+import { messageOf, PageError, toPageError } from '../api/api-errors';
+import { parseWeight } from '../shared/weight';
+
+/** The only scheme on `main`. */
+const SCHEME_KEY = 'double-progression';
+
+const NAME_REQUIRED = 'Programos pavadinimas negali būti tuščias';
+const CHOOSE_EXERCISE = 'Pasirinkite pratimą';
+const ENTER_WHOLE_NUMBER = 'Įveskite sveikąjį skaičių';
+const ENTER_WEIGHT = 'Įveskite svorį skaičiumi';
+const ENTER_PERCENT = 'Įveskite procentus skaičiumi';
+
+/** One exercise row as typed; `key` follows the row when it moves, so its errors move with it. */
+interface ExerciseRow {
+  key: number;
+  exerciseId: string;
+  sets: string;
+  minReps: string;
+  maxReps: string;
+  startingWeight: string;
+  increment: string;
+  deload: string;
+  failureLimit: string;
+}
+
+type RowField = Exclude<keyof ExerciseRow, 'key'>;
+type NumberField = Exclude<RowField, 'exerciseId'>;
+
+/** How a number field is read: a whole number, a weight (comma or dot) or a percentage sent as a fraction. */
+type Kind = 'whole' | 'weight' | 'percent';
+
+interface NumberFieldSpec {
+  field: NumberField;
+  label: string;
+  kind: Kind;
+}
+
+/** The row's number fields in the order shown. */
+const numberFields: readonly NumberFieldSpec[] = [
+  { field: 'sets', label: 'Serijos', kind: 'whole' },
+  { field: 'minReps', label: 'Min. pakartojimų', kind: 'whole' },
+  { field: 'maxReps', label: 'Maks. pakartojimų', kind: 'whole' },
+  { field: 'startingWeight', label: 'Pradinis svoris, kg', kind: 'weight' },
+  { field: 'increment', label: 'Prieaugis, kg', kind: 'weight' },
+  { field: 'deload', label: 'Mažinimo dydis, %', kind: 'percent' },
+  { field: 'failureLimit', label: 'Nesėkmių riba', kind: 'whole' },
+];
+
+const parsers: Record<Kind, (text: string) => number | null> = {
+  whole: parseWholeNumber,
+  weight: parseWeight,
+  percent: percentToFraction,
+};
+
+const kindMessages: Record<Kind, string> = {
+  whole: ENTER_WHOLE_NUMBER,
+  weight: ENTER_WEIGHT,
+  percent: ENTER_PERCENT,
+};
+
+/**
+ * Creating a program (`/programs/new`): a name and exercise rows from the Catalogue (GET /exercises) with the double
+ * progression parameters, sent with POST /programs. The client catches only empty and non-numeric fields; every other
+ * rule is the server's, and its errors show under the row of their `exerciseIndex`, or above the form.
+ */
+@Component({
+  selector: 'app-program-form',
+  imports: [RouterLink],
+  templateUrl: './program-form.html',
+  styleUrl: './program-form.css',
+})
+export class ProgramForm {
+  private readonly catalogueApi = inject(CatalogueClient);
+  private readonly programsApi = inject(ProgramsClient);
+  private readonly router = inject(Router);
+
+  /** Null while loading; the form shows only once it is here. */
+  protected readonly catalogue = signal<CatalogueExerciseResponse[] | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+
+  protected readonly name = signal('');
+  protected readonly rows = signal<ExerciseRow[]>([]);
+  private nextKey = 0;
+
+  /** The client checks' messages: `name`, or `{rowKey}.{field}`. */
+  protected readonly fieldErrors = signal<Record<string, string>>({});
+  /** The server's errors of a row, by the row's key. */
+  protected readonly rowErrors = signal<Partial<Record<number, string[]>>>({});
+  /** Errors of no row: the server's program-level errors, an unreachable server. */
+  protected readonly formErrors = signal<string[]>([]);
+  protected readonly saving = signal(false);
+
+  protected readonly numberFields = numberFields;
+
+  constructor() {
+    this.rows.set([this.newRow()]);
+    this.catalogueApi.exercises().subscribe({
+      next: (exercises) => this.catalogue.set(exercises),
+      error: (error: unknown) => this.loadError.set(messageOf(toPageError(error))),
+    });
+  }
+
+  protected onNameInput(event: Event): void {
+    this.name.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onFieldInput(key: number, field: RowField, event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    this.rows.update((rows) => rows.map((row) => (row.key === key ? { ...row, [field]: value } : row)));
+  }
+
+  protected addRow(): void {
+    this.rows.update((rows) => [...rows, this.newRow()]);
+  }
+
+  protected removeRow(key: number): void {
+    this.rows.update((rows) => rows.filter((row) => row.key !== key));
+  }
+
+  /** Swaps the row at `index` with its neighbour above (-1) or below (+1). */
+  protected moveRow(index: number, by: -1 | 1): void {
+    this.rows.update((rows) => {
+      const moved = [...rows];
+      [moved[index], moved[index + by]] = [moved[index + by], moved[index]];
+      return moved;
+    });
+  }
+
+  protected fieldError(key: string): string | undefined {
+    return this.fieldErrors()[key];
+  }
+
+  protected save(event: Event): void {
+    event.preventDefault();
+    if (this.saving()) {
+      return;
+    }
+
+    const rows = this.rows();
+    const errors = check(this.name(), rows);
+    this.fieldErrors.set(errors);
+    this.rowErrors.set({});
+    this.formErrors.set([]);
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    const body: CreateProgramRequest = { name: this.name(), exercises: rows.map(toExerciseRequest) };
+    this.saving.set(true);
+    this.programsApi.programsPOST(body).subscribe({
+      next: () => void this.router.navigateByUrl('/programs'),
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.place(toPageError(error), rows);
+      },
+    });
+  }
+
+  /** An error with the index of a sent row goes under that row (by its key), any other above the form. */
+  private place(error: PageError, sent: ExerciseRow[]): void {
+    if (error.errors === undefined) {
+      this.formErrors.set([messageOf(error)]);
+      return;
+    }
+
+    const byRow: Partial<Record<number, string[]>> = {};
+    const above: string[] = [];
+    for (const item of error.errors) {
+      const row = item.exerciseIndex == null ? undefined : sent[item.exerciseIndex];
+      if (row) {
+        (byRow[row.key] ??= []).push(item.message);
+      } else {
+        above.push(item.message);
+      }
+    }
+    this.rowErrors.set(byRow);
+    this.formErrors.set(above);
+  }
+
+  /** A new row: empty, but for the scheme's defaults (Deload percentage 10 %, Failure limit 2). */
+  private newRow(): ExerciseRow {
+    return {
+      key: this.nextKey++,
+      exerciseId: '',
+      sets: '',
+      minReps: '',
+      maxReps: '',
+      startingWeight: '',
+      increment: '',
+      deload: '10',
+      failureLimit: '2',
+    };
+  }
+}
+
+/** The client checks: a name, a chosen exercise and every number field a number of its kind. Keys as in `fieldErrors`. */
+function check(name: string, rows: ExerciseRow[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (name === '') {
+    errors['name'] = NAME_REQUIRED;
+  }
+  for (const row of rows) {
+    if (row.exerciseId === '') {
+      errors[`${row.key}.exerciseId`] = CHOOSE_EXERCISE;
+    }
+    for (const spec of numberFields) {
+      if (parsers[spec.kind](row[spec.field]) === null) {
+        errors[`${row.key}.${spec.field}`] = kindMessages[spec.kind];
+      }
+    }
+  }
+  return errors;
+}
+
+/** A row as the API expects it; the client checks have passed, so every field parses. */
+function toExerciseRequest(row: ExerciseRow): ProgramExerciseRequest {
+  const value = (field: NumberField): number => {
+    const spec = numberFields.find((s) => s.field === field)!;
+    return parsers[spec.kind](row[field])!;
+  };
+  return {
+    exerciseId: row.exerciseId,
+    schemeKey: SCHEME_KEY,
+    parameters: {
+      sets: value('sets'),
+      minReps: value('minReps'),
+      maxReps: value('maxReps'),
+      startingWeight: value('startingWeight'),
+      increment: value('increment'),
+      deloadPercentage: value('deload'),
+      failureLimit: value('failureLimit'),
+    },
+  };
+}
+
+/** Typed text as a whole number, null otherwise („3,5“, „abc“, empty). A minus sign and zero are the server's check. */
+function parseWholeNumber(text: string): number | null {
+  const trimmed = text.trim();
+  return /^-?\d+$/.test(trimmed) ? Number(trimmed) : null;
+}
+
+/**
+ * A typed percentage as a fraction by moving the decimal point in the text, never by dividing: „10“ → 0.1,
+ * „7,5“ → 0.075, „2,3“ → 0.023 (2.3 / 100 in floating point is 0.022999…). A comma or a dot; null when not a number.
+ */
+function percentToFraction(text: string): number | null {
+  const match = /^(-?)(\d+)(?:[.,](\d+))?$/.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const [, sign, whole, fraction = ''] = match;
+  const digits = whole.padStart(3, '0');
+  return Number(`${sign}${digits.slice(0, -2)}.${digits.slice(-2)}${fraction}`);
+}

@@ -44,6 +44,7 @@
 - **Not included:** HTTPS for the API's own port 8080 and for `ng serve` (developer paths, not the browser-to-system path the design document draws); HSTS (above).
 - **Pre-commit check (/code-review low, 2026-12-10):** one finding, applied (see Deviations).
 - **Renewal check (2026-12-10):** after rebuilding the client, `nginx -t` passes and the script exits early on the existing valid certificate (same fingerprint `55:B7:19:…:7A:53`). A throwaway certificate in a temporary folder, made in the image with `-days 1` (OpenSSL 3.5 rejects `-days 0`: "Non-positive number"), fails `-checkend 86400`; the script logs "renewed a self-signed certificate" and the new one is valid for 365 days; a second run exits early with the same fingerprint.
+- **Review finding (/review-changes, 2026-12-10), applied:** the renewal window and the validity are named at the top of `create-certificate.sh` (`renew_within_seconds=86400`, `valid_days=365`) instead of bare numbers in the `openssl` calls.
 - **Author's browser check (2026-12-10)** on the fresh stack: accepted the warning once, signed in, logged a workout, copied and opened an invitation link; all fine.
 
 ## Deviations

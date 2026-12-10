@@ -5,16 +5,18 @@
 set -eu
 
 dir=/etc/nginx/certs
+valid_days=365
+renew_within_seconds=86400  # one day
 action=created
 if [ -f "$dir/localhost.crt" ] && [ -f "$dir/localhost.key" ]; then
-    if openssl x509 -checkend 86400 -noout -in "$dir/localhost.crt" > /dev/null; then
+    if openssl x509 -checkend "$renew_within_seconds" -noout -in "$dir/localhost.crt" > /dev/null; then
         exit 0
     fi
     action=renewed
 fi
 
 mkdir -p "$dir"
-openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+openssl req -x509 -newkey rsa:2048 -nodes -days "$valid_days" \
     -subj "/CN=localhost" \
     -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
     -keyout "$dir/localhost.key" -out "$dir/localhost.crt"

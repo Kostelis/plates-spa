@@ -6,19 +6,19 @@
   <section class="result">
     <h2 class="result-title">Treniruotė išsaugota</h2>
     @for (outcome of saved.exercises; track outcome.exerciseId) {
-      <article class="exercise">
+      <article class="exercise outcome card">
         <h3>{{ outcome.exerciseName }}</h3>
         <p class="target">Kitas tikslas: {{ formatWeight(outcome.target) }}</p>
         <p class="decision">
-          <span class="code code-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
+          <span class="badge badge-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
           {{ outcome.reason }}
         </p>
-        <p>Nesėkmių iš eilės: {{ outcome.failureCount }}</p>
-        <p>
+        <p class="failures">Nesėkmių iš eilės: {{ outcome.failureCount }}</p>
+        <p class="outcome-record">
           @if (outcome.record != null) {
             Rekordas: {{ formatRecord(outcome.record) }}
             @if (isNewRecord(outcome)) {
-              <strong class="new-record">Naujas rekordas!</strong>
+              <strong class="new-record badge badge-record">Naujas rekordas!</strong>
             }
           } @else {
             Rekordo dar nėra
@@ -41,7 +41,7 @@
     }
     <form (submit)="submit($event)" novalidate>
       @for (entry of entries(); track entry.target.exerciseId; let e = $index) {
-        <article class="exercise">
+        <article class="exercise card" [class.skipped]="entry.skipped">
           <h2>{{ entry.target.exerciseName }}</h2>
           <p class="plan">{{ plan(entry.target) }}</p>
           <p class="target">Tikslas: {{ formatWeight(entry.target.target) }}</p>
@@ -120,10 +120,10 @@
               }
             </table>
             <div class="row-buttons">
-              <button type="button" [disabled]="saving() || !canRemove(entry)" (click)="removeRow(e)">
+              <button type="button" class="secondary" [disabled]="saving() || !canRemove(entry)" (click)="removeRow(e)">
                 Pašalinti seriją
               </button>
-              <button type="button" [disabled]="saving() || !canAdd(entry)" (click)="addRow(e)">
+              <button type="button" class="secondary" [disabled]="saving() || !canAdd(entry)" (click)="addRow(e)">
                 Pridėti seriją
               </button>
             </div>

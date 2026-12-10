@@ -1,5 +1,7 @@
+/* A client's decisions: a card per workout, dated, with a row per exercise laid out like the workout result. */
+
 .back {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
 }
 
 .loading {
@@ -7,32 +9,57 @@
 }
 
 .workout {
-  margin: 0 0 2rem;
+  margin: 0 0 var(--space-6);
 }
 
 .workout h2 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3);
   font-size: 1.15rem;
 }
 
+/* Bordered, not raised, so the neutral IŠLAIKYTI badge (raised) still stands out. */
 .exercise {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1.25rem;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-row);
+}
+
+.exercise:last-child {
+  margin-bottom: 0;
 }
 
 .exercise h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.1rem;
+  margin: 0;
+  font-size: 1.05rem;
 }
 
 .exercise p {
-  margin: 0.15rem 0;
+  margin: var(--space-1) 0;
 }
 
-.target {
-  font-weight: 600;
+.outcome {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-4);
+  align-items: baseline;
+}
+
+.outcome .target {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome .decision {
+  grid-column: 1 / -1;
+}
+
+.failures {
+  color: var(--muted);
+}
+
+.outcome-record {
+  text-align: right;
 }
 
 /* A Limit decision: automatic progression stopped at 500 kg and the coach must decide. */

@@ -66,24 +66,31 @@
             }
           </div>
 
-          @for (spec of numberFields; track spec.field) {
-            @let id = spec.field + '-' + row.key;
-            @let message = fieldError(row.key + '.' + spec.field);
-            <div class="field number">
-              <label [for]="id">{{ spec.label }}</label>
-              <input
-                [id]="id"
-                type="text"
-                [attr.inputmode]="spec.kind === 'whole' ? 'numeric' : 'decimal'"
-                autocomplete="off"
-                [value]="row[spec.field]"
-                [attr.aria-invalid]="message ? true : null"
-                (input)="onFieldInput(row.key, spec.field, $event)"
-              />
-              @if (message) {
-                <p class="field-error">{{ message }}</p>
-              }
-            </div>
+          @for (group of fieldGroups; track group.heading) {
+            <fieldset class="field-group">
+              <legend>{{ group.heading }}</legend>
+              <div class="group-fields">
+                @for (spec of group.fields; track spec.field) {
+                  @let id = spec.field + '-' + row.key;
+                  @let message = fieldError(row.key + '.' + spec.field);
+                  <div class="field number">
+                    <label [for]="id">{{ spec.label }}</label>
+                    <input
+                      [id]="id"
+                      type="text"
+                      [attr.inputmode]="spec.kind === 'whole' ? 'numeric' : 'decimal'"
+                      autocomplete="off"
+                      [value]="row[spec.field]"
+                      [attr.aria-invalid]="message ? true : null"
+                      (input)="onFieldInput(row.key, spec.field, $event)"
+                    />
+                    @if (message) {
+                      <p class="field-error">{{ message }}</p>
+                    }
+                  </div>
+                }
+              </div>
+            </fieldset>
           }
         </div>
 

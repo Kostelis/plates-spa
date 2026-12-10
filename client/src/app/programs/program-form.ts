@@ -54,16 +54,33 @@ interface NumberFieldSpec {
   kind: Kind;
 }
 
-/** The row's number fields in the order shown. */
-const numberFields: readonly NumberFieldSpec[] = [
-  { field: 'sets', label: 'Serijos', kind: 'whole' },
-  { field: 'minReps', label: 'Min. pakartojimų', kind: 'whole' },
-  { field: 'maxReps', label: 'Maks. pakartojimų', kind: 'whole' },
-  { field: 'startingWeight', label: 'Pradinis svoris, kg', kind: 'weight' },
-  { field: 'increment', label: 'Prieaugis, kg', kind: 'weight' },
-  { field: 'deload', label: 'Mažinimo dydis, %', kind: 'percent' },
-  { field: 'failureLimit', label: 'Nesėkmių riba', kind: 'whole' },
+interface FieldGroup {
+  heading: string;
+  fields: readonly NumberFieldSpec[];
+}
+
+/** The row's number fields in the order shown, in two groups under their headings. */
+const fieldGroups: readonly FieldGroup[] = [
+  {
+    heading: 'Serijos ir pakartojimai',
+    fields: [
+      { field: 'sets', label: 'Serijos', kind: 'whole' },
+      { field: 'minReps', label: 'Min. pakartojimų', kind: 'whole' },
+      { field: 'maxReps', label: 'Maks. pakartojimų', kind: 'whole' },
+    ],
+  },
+  {
+    heading: 'Svoris ir progresija',
+    fields: [
+      { field: 'startingWeight', label: 'Pradinis svoris, kg', kind: 'weight' },
+      { field: 'increment', label: 'Prieaugis, kg', kind: 'weight' },
+      { field: 'deload', label: 'Mažinimo dydis, %', kind: 'percent' },
+      { field: 'failureLimit', label: 'Nesėkmių riba', kind: 'whole' },
+    ],
+  },
 ];
+
+const numberFields: readonly NumberFieldSpec[] = fieldGroups.flatMap((group) => group.fields);
 
 const parsers: Record<Kind, (text: string) => number | null> = {
   whole: parseWholeNumber,
@@ -129,7 +146,7 @@ export class ProgramForm {
   protected readonly formErrors = signal<string[]>([]);
   protected readonly saving = signal(false);
 
-  protected readonly numberFields = numberFields;
+  protected readonly fieldGroups = fieldGroups;
 
   constructor() {
     const programId = this.programId;

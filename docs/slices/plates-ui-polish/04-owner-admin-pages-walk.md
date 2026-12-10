@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Tokens, base and shell) for the pages; the closing walk also needs 02 (Client workout page and coach decisions page) and 03 (Coach pages) to be done.
 
-**Status:** in progress
+**Status:** done
 
 **Branch:** before any change, create `ui-polish-owner-admin` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 
@@ -15,8 +15,8 @@
 - [x] Administrator Gym list (see Deviations: the Plan error stays above the list): each Gym a row card (name, Plan select, usage); „Nauja sporto salė“ form in a card; the owner's link box; a failed Plan change's message readable next to the restored select.
 - [x] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [x] `npx ng test --watch=false` and `npx ng build` in `client/`.
-- [ ] Manual: the author's single walkthrough of the whole client, the only browser check of slices 02–04 (roadmap decision log, 2026-12-10): with 02 and 03 merged, on `ng serve` at desktop width only (see the roadmap's 2026-12-09 decision log entry), every page against the screenshots, following the README's full journey (no README text change). It includes slice 02's cases (the section 7 Targets, a save with Increase, Deload and a new Record, a save with a validation error, a skipped exercise, the coach's decisions page) and slice 03's (a program form with a 400 error on a row, an assignment change). The walk recorded in the notes; the author's adjustments listed under "Adjustments after the walk" and made in one follow-up commit; a bug found stops the slice for the author before any fix.
-- [ ] Roadmap: step 8 row done, decision log entry; `CLAUDE.md` "Now:" (ask the author before changing it). Summarize and ask the author before committing; show what will be committed.
+- [x] Manual (see Deviations: port 4201): the author's single walkthrough of the whole client, the only browser check of slices 02–04 (roadmap decision log, 2026-12-10): with 02 and 03 merged, on `ng serve` at desktop width only (see the roadmap's 2026-12-09 decision log entry), every page against the screenshots, following the README's full journey (no README text change). It includes slice 02's cases (the section 7 Targets, a save with Increase, Deload and a new Record, a save with a validation error, a skipped exercise, the coach's decisions page) and slice 03's (a program form with a 400 error on a row, an assignment change). The walk recorded in the notes; the author's adjustments listed under "Adjustments after the walk" and made in one follow-up commit; a bug found stops the slice for the author before any fix.
+- [x] Roadmap: step 8 row done, decision log entry; `CLAUDE.md` "Now:" (ask the author before changing it). Summarize and ask the author before committing; show what will be committed.
 
 ## Implementation notes
 
@@ -32,7 +32,13 @@
 
 - The usage tiles keep each text whole („Planas: …“, „Klientai: …, laukiantys kvietimai: …, iš viso … iš …“): no `.tile-value` / `.tile-label` split, which would need new texts or a split text. The text is the tile's content, 600 weight, not the 1.5rem value size.
 - A failed Plan change's message stays where it is, a `.form-error` above the Gym list: moving it next to the restored select would change the markup. It is readable (`--danger` on `--bg`). (accepted by the author)
+- The program form's two group headings („Serijos ir pakartojimai“, „Svoris ir progresija“) are new texts, against the spec's "no new texts"; the author chose them after the walk (2026-12-10), as a better form than fields wrapping in one block.
+- The walk ran on `ng serve --port 4201`, not 4200: the Compose client held 4200 and was left running.
 
 ## Adjustments after the walk
 
-- (The author lists them after the walkthrough; they go in one follow-up commit.)
+- Walk (the author, 2026-12-10): the whole client on `ng serve` at desktop width, as the client, the coach and owner, and the platform administrator; the author's verdict: the whole client looks fine after the two adjustments below. The administrator could not log in at first: the running API container predated `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` in `.env`, so no administrator had been created; recreating only the API container (`docker compose up -d api`, the author's approval) created it, no data reset, no code change.
+- Save result and client decisions page (`workout.css`, `client-decisions.css`): „Kitas tikslas“ right-aligned. The right column is as wide as its widest line (the Record with „Naujas rekordas!“), so the Target sat at its left edge, not under the Record's right end.
+- Program form (`program-form.ts`, `.html`, `.css`, the author's choice of layout): the exercise select on its own row, then the number fields in two groups, each a nested `<fieldset>` with a small muted uppercase legend, „Serijos ir pakartojimai“ (Serijos, Min., Maks.) and „Svoris ir progresija“ (Pradinis svoris, Prieaugis, Mažinimo dydis, Nesėkmių riba), under a thin rule, four equal columns so the fields line up across groups and cards; „Aukštyn“, „Žemyn“, „Pašalinti“ at the card's top right beside „Pratimas Nr. …“ (CSS only, still last in the tab order). The field list is now `fieldGroups` in the component; validation still reads every number field.
+- The disabled Plan select while saving (noted for the walk) stays as it is: the author asked for no change.
+- `npx ng build` green; `npx ng test --watch=false`: 20 files, 292 specs passed, none changed.

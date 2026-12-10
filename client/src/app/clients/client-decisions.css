@@ -46,6 +46,7 @@
 }
 
 .outcome .target {
+  text-align: right;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

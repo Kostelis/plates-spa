@@ -16,5 +16,5 @@
 - [ ] Assignment page: each radio option a selectable row card (the whole card clickable through its label, focus visible); the checked one in the selected state; the reset warning as a notice; „Priskirti“ primary, disabled state visible.
 - [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.
-- [ ] Manual: the four pages checked on `ng serve` against the screenshots at desktop width only (see the roadmap's 2026-12-09 decision log entry), including a form with a 400 error on a row and an assignment change; the author's check recorded in the notes.
+- [ ] Manual: no browser check in this slice; the four pages (including a form with a 400 error on a row and an assignment change) are covered by the author's single walkthrough in slice 04 (roadmap decision log, 2026-12-10).
 - [ ] Update the roadmap row; summarize and ask the author before committing; show what will be committed.

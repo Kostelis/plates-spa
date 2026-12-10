@@ -14,5 +14,9 @@
 - [ ] Administrator Gym list: each Gym a row card (name, Plan select, usage); „Nauja sporto salė“ form in a card; the owner's link box; a failed Plan change's message readable next to the restored select.
 - [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.
-- [ ] Manual: both pages checked on `ng serve` against the screenshots at desktop width only (see the roadmap's 2026-12-09 decision log entry); then, with 02 and 03 merged, the README's full journey walked once in the browser in the new look (no README text change). The author's walk recorded in the notes; a bug found stops the slice for the author before any fix.
+- [ ] Manual: the author's single walkthrough of the whole client, the only browser check of slices 02–04 (roadmap decision log, 2026-12-10): with 02 and 03 merged, on `ng serve` at desktop width only (see the roadmap's 2026-12-09 decision log entry), every page against the screenshots, following the README's full journey (no README text change). It includes slice 02's cases (the section 7 Targets, a save with Increase, Deload and a new Record, a save with a validation error, a skipped exercise, the coach's decisions page) and slice 03's (a program form with a 400 error on a row, an assignment change). The walk recorded in the notes; the author's adjustments listed under "Adjustments after the walk" and made in one follow-up commit; a bug found stops the slice for the author before any fix.
 - [ ] Roadmap: step 8 row done, decision log entry; `CLAUDE.md` "Now:" (ask the author before changing it). Summarize and ask the author before committing; show what will be committed.
+
+## Adjustments after the walk
+
+- (The author lists them after the walkthrough; they go in one follow-up commit.)

@@ -8,18 +8,18 @@
     <h1>{{ p.name }}</h1>
   }
   @for (workout of p.workouts; track workout.workoutId) {
-    <section class="workout">
+    <section class="workout card">
       <h2><time [attr.datetime]="workout.date">{{ formatDay(workout.date) }}</time></h2>
       @for (outcome of workout.exercises; track outcome.exerciseId) {
-        <article class="exercise" [class.attention]="outcome.code === Limit">
+        <article class="exercise outcome" [class.attention]="outcome.code === Limit">
           <h3>{{ outcome.exerciseName }}</h3>
           <p class="target">Kitas tikslas: {{ formatWeight(outcome.target) }}</p>
           <p class="decision">
-            <span class="code code-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
+            <span class="badge badge-{{ outcome.code }}">{{ decisionLabel(outcome.code) }}</span>
             {{ outcome.reason }}
           </p>
-          <p>Nesėkmių iš eilės: {{ outcome.failureCount }}</p>
-          <p>
+          <p class="failures">Nesėkmių iš eilės: {{ outcome.failureCount }}</p>
+          <p class="outcome-record">
             @if (outcome.record != null) {
               Rekordas: {{ formatRecord(outcome.record) }}
             } @else {

@@ -276,10 +276,8 @@ tbody > tr > :only-child {
 }
 
 /* A badge: a short coloured label. Variants: the decision codes (.badge-Increase ... .badge-Limit, by DecisionCode),
-   IŠLAIKYTI the neutral one (.badge-Hold), a record (.badge-record) and a warning (.badge-warning, e.g. a Stuck count). .code / .code-{DecisionCode} are the
-   same badges under the names the workout result and a client's decisions use. */
-.badge,
-.code {
+   IŠLAIKYTI the neutral one (.badge-Hold), a record (.badge-record) and a warning (.badge-warning, e.g. a Stuck count). */
+.badge {
   display: inline-block;
   margin-right: var(--space-2);
   padding: 0 var(--space-2);
@@ -289,29 +287,24 @@ tbody > tr > :only-child {
   color: var(--fg);
 }
 
-.badge-Hold,
-.code-Hold {
+.badge-Hold {
   background: var(--surface-raised);
   color: var(--fg);
 }
 
-.badge-Increase,
-.code-Increase {
+.badge-Increase {
   background: var(--success-tint);
   color: var(--success);
 }
 
 .badge-Failure,
 .badge-Deload,
-.badge-warning,
-.code-Failure,
-.code-Deload {
+.badge-warning {
   background: var(--warning-tint);
   color: var(--warning);
 }
 
-.badge-Limit,
-.code-Limit {
+.badge-Limit {
   background: var(--danger-tint);
   color: var(--danger);
 }

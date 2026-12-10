@@ -1,18 +1,18 @@
+/* The workout page after the prototype's „Aktyvi treniruotė“: a card per exercise, each planned set a row of columns
+   (set number, weight, reps); the save result after „Treniruotės detalės“. */
+
 .exercise {
-  margin: 0 0 1.5rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  margin: 0 0 var(--space-5);
 }
 
 .exercise h2,
 .exercise h3 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
   font-size: 1.2rem;
 }
 
 .exercise p {
-  margin: 0.15rem 0;
+  margin: var(--space-1) 0;
 }
 
 .plan,
@@ -25,8 +25,28 @@
   font-weight: 600;
 }
 
+.skip {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+/* A skipped exercise sinks to the page background behind a dashed border; its text turns muted, still AA on --bg. */
+.exercise.skipped {
+  border-style: dashed;
+  background: var(--bg);
+}
+
+.exercise.skipped h2,
+.exercise.skipped .target {
+  color: var(--muted);
+}
+
+/* Set rows: raised above the card like the prototype's set rows; the row being typed in takes the violet tint. */
 .sets {
-  margin-top: 0.75rem;
+  width: 100%;
+  margin-top: var(--space-3);
 }
 
 .sets th,
@@ -38,47 +58,86 @@
   padding-block: 0 var(--space-1);
 }
 
+.sets tbody > tr > th,
+.sets tbody > tr > td {
+  background: var(--surface-raised);
+}
+
+.sets tbody > tr:focus-within > th,
+.sets tbody > tr:focus-within > td {
+  background: var(--accent-tint);
+}
+
+/* The set number column only as wide as „1 serija“. */
 .sets tbody th {
-  font-weight: 400;
+  width: 1%;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .sets input {
   width: 6rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.skip {
-  display: inline-flex;
-  gap: 0.4rem;
-  align-items: center;
-  margin-top: 0.5rem;
+/* A set's errors sit under its row, on the card, not in a raised row of their own. */
+.sets .set-errors > td {
+  padding-top: 0;
+  background: none;
 }
 
 .row-buttons {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.row-buttons button {
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.9rem;
 }
 
 .errors {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   padding-left: 1.1rem;
   color: var(--danger);
 }
 
 .form-errors {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
-.set-errors td {
-  padding-top: 0;
-  background: none;
-}
-
+/* The save result: name and next Target on the first line, the decision badge and reason below, then the Failure
+   counter and the Record. The client's decisions page lays its rows out the same way. */
 .result-title {
   font-size: 1.3rem;
 }
 
+.outcome {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-4);
+  align-items: baseline;
+}
+
+.outcome .target {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome .decision {
+  grid-column: 1 / -1;
+}
+
+.failures {
+  color: var(--muted);
+}
+
+.outcome-record {
+  text-align: right;
+}
+
 .new-record {
-  margin-left: 0.5rem;
-  color: var(--success);
+  margin: 0 0 0 var(--space-2);
 }

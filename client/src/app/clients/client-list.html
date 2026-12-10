@@ -30,7 +30,9 @@
           <tr>
             <td><a [routerLink]="['/clients', client.clientId]">{{ client.displayName }}</a></td>
             <td [class.muted]="!client.activeProgramName">{{ client.activeProgramName ?? 'Programa nepriskirta' }}</td>
-            <td class="stuck" [class.attention]="client.stuck > 0">{{ client.stuck }}</td>
+            <td class="stuck" [class.attention]="client.stuck > 0">
+              <span [class]="client.stuck > 0 ? 'badge badge-warning' : 'muted'">{{ client.stuck }}</span>
+            </td>
             <td><a [routerLink]="['/clients', client.clientId, 'program']">Keisti programą</a></td>
           </tr>
         }

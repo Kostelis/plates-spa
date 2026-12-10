@@ -19,7 +19,7 @@
     <fieldset class="programs">
       <legend>Pasirinkite programą</legend>
       @for (program of p.programs; track program.id) {
-        <label class="option">
+        <label class="option row-card selectable">
           <input
             type="radio"
             name="program"
@@ -32,7 +32,7 @@
       }
     </fieldset>
 
-    <p class="warning">
+    <p class="warning notice">
       Priskyrus programą, visų jos pratimų tikslai prasidės nuo pradinio svorio, nesėkmių skaitikliai – nuo 0; rekordai
       išlieka.
     </p>

@@ -8,7 +8,7 @@ import { Component, input, linkedSignal } from '@angular/core';
 @Component({
   selector: 'app-invitation-link',
   template: `
-    <div class="link-box" role="status">
+    <div class="link-box card" role="status">
       <p class="link-label">{{ label() }}</p>
       <code class="link">{{ link() }}</code>
       <div class="copy">
@@ -25,10 +25,9 @@ import { Component, input, linkedSignal } from '@angular/core';
     </div>
   `,
   styles: `
+    /* The box itself is a shared .card. */
     .link-box {
-      margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border: 1px solid var(--border);
+      margin-top: var(--space-4);
     }
 
     .link-label {

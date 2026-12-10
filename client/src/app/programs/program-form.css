@@ -1,3 +1,5 @@
+/* The program form: each exercise row a card with its fields inset, move and remove as small secondary buttons. */
+
 form {
   max-width: 60rem;
 }
@@ -5,51 +7,68 @@ form {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 
 .field label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .name {
   max-width: 24rem;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-5);
 }
 
 .program-exercise {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  margin: 0 0 var(--space-4);
 }
 
+/* The legend sits inside the card as its heading, not on the border; what follows starts below it. */
 .program-exercise legend {
-  font-weight: 600;
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-weight: 700;
+}
+
+.program-exercise > :not(legend) {
+  clear: both;
 }
 
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .number input {
   width: 6rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .row-actions,
 .form-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.row-actions {
+  gap: var(--space-2);
+}
+
+.row-actions button {
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.85rem;
 }
 
 .errors {
-  margin: 0 0 0.75rem;
-  padding-left: 1.2rem;
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
   color: var(--danger);
 }
 

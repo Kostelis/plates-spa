@@ -5,8 +5,8 @@
 } @else if (usage(); as usage) {
   <section class="usage">
     <p class="gym-name">{{ usage.name }}</p>
-    <p>Planas: {{ planLabel(usage.plan) }}</p>
-    <p>{{ usageText(usage) }}</p>
+    <p class="tile">Planas: {{ planLabel(usage.plan) }}</p>
+    <p class="tile">{{ usageText(usage) }}</p>
   </section>
 
   <section class="invite">
@@ -14,10 +14,10 @@
     @if (inviteError(); as error) {
       <p class="form-error" role="alert">{{ error }}</p>
     }
-    <div class="actions">
+    <div class="actions card">
       <button type="button" [disabled]="busy()" (click)="inviteCoach()">Pakviesti trenerį</button>
     </div>
-    <div class="client-invite">
+    <div class="client-invite card">
       <div class="field">
         <label for="invite-coach">Treneris</label>
         <select id="invite-coach" name="coachId" (change)="onCoachChange($event)">
@@ -67,7 +67,7 @@
                 <td>{{ invitation.coach?.displayName ?? '' }}</td>
                 <td><time [attr.datetime]="invitation.expiresAt">{{ formatExpiry(invitation.expiresAt) }}</time></td>
                 <td>
-                  <button type="button" [disabled]="revoking()" (click)="revoke(invitation)">Atšaukti</button>
+                  <button type="button" class="secondary" [disabled]="revoking()" (click)="revoke(invitation)">Atšaukti</button>
                 </td>
               </tr>
             }

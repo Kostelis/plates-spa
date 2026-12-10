@@ -31,7 +31,7 @@ Goal: show the section 7 scenario on the real stack (login, PostgreSQL, Angular)
 | 5 | Demonstration: demo data, second scheme branch | done: 17 merged (PR #21); 18 done on branch `top-set-back-off-scheme`, never merged by design (section 4 check) | `docs/slices/plates-backend/17`–`18` |
 | 6 | Angular client (lean pages) | done (merged): spec `docs/specs/2026-12-06-plates-client.md`; 01–05 merged (PRs #23–#27) | `docs/slices/plates-client/01`–`05` |
 | 7 | Close the gaps to the design document: deferred pages, owner client invitations, program editing, OpenAPI cleanup | done: spec `docs/specs/2026-12-08-plates-step7.md`; 01–11 merged (PRs #30–#40) | `docs/slices/plates-step7/01`–`11` |
-| 8 | UI polish after the author's mobile prototype (dark theme, tokens, cards; no behaviour change) | spec approved: `docs/specs/2026-12-09-plates-ui-polish.md`; slice 01 (tokens, base, shell) done, merged (PR #42); 02 (client workout and decisions pages) done, merged (PR #43); 03 (coach pages) done on branch `ui-polish-coach-pages`; 04 todo | `docs/slices/plates-ui-polish/01`–`04` |
+| 8 | UI polish after the author's mobile prototype (dark theme, tokens, cards; no behaviour change) | spec approved: `docs/specs/2026-12-09-plates-ui-polish.md`; slice 01 (tokens, base, shell) done, merged (PR #42); 02 (client workout and decisions pages) done, merged (PR #43); 03 (coach pages) done, merged (PR #44); 04 (owner and administrator pages) in progress on branch `ui-polish-owner-admin`, the author's walk pending | `docs/slices/plates-ui-polish/01`–`04` |
 
 Write a step's slices (`/to-slices`) when the step starts, not earlier. Update the Status column and link the slice files as they are written.
 

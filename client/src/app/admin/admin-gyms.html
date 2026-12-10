@@ -20,7 +20,7 @@
       <tbody>
         @for (gym of gyms; track gym.id) {
           <tr>
-            <td>{{ gym.name }}</td>
+            <td class="name">{{ gym.name }}</td>
             <td>
               <select
                 [attr.aria-label]="'Planas: ' + gym.name"
@@ -32,7 +32,7 @@
                 }
               </select>
             </td>
-            <td>{{ clientsText(gym) }}</td>
+            <td class="clients">{{ clientsText(gym) }}</td>
           </tr>
         }
       </tbody>
@@ -41,7 +41,7 @@
 
   <section class="new-gym">
     <h2>Nauja sporto salė</h2>
-    <form (submit)="create($event)" novalidate>
+    <form class="card" (submit)="create($event)" novalidate>
       <div class="field">
         <label for="gym-name">Pavadinimas</label>
         <input id="gym-name" name="name" type="text" [value]="name()" (input)="onNameInput($event)" />

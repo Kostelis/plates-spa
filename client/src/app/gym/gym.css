@@ -14,7 +14,7 @@
   font-weight: 700;
 }
 
-/* A tile keeps its whole text (no value and label split), so the text is the tile's value in a smaller size. */
+/* Each tile holds its whole text (600 weight), not the 1.5rem value and its label. */
 .usage .tile {
   margin: 0;
   font-weight: 600;

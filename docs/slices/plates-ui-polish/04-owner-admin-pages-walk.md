@@ -25,11 +25,13 @@
 - Administrator page (`admin-gyms.css`): the Gym list full width as base table row cards, the name bold (`.name`), the client count tabular (`.clients`), the Plan select the base inset one; „Nauja sporto salė“ form a `.card` (`form.card`), its label small and muted; the owner's link box below the form, again not nested.
 - `npx ng build` green; `npx ng test --watch=false`: 20 files, 292 specs passed, none changed.
 - Pre-commit check (/code-review medium): no findings.
+- Review fixes after /review-changes (author's choices): the Plan error above the list accepted as recorded in Deviations; the usage tile comment in `gym.css` reworded to match Deviations; the disabled Plan select noted below for the walk.
+- For the walk: while a Plan change saves, the disabled select takes `--surface` (the row's colour) and loses its inset look (slice 01 base, `select:disabled`); the author decides in the walk.
 
 ## Deviations
 
 - The usage tiles keep each text whole („Planas: …“, „Klientai: …, laukiantys kvietimai: …, iš viso … iš …“): no `.tile-value` / `.tile-label` split, which would need new texts or a split text. The text is the tile's content, 600 weight, not the 1.5rem value size.
-- A failed Plan change's message stays where it is, a `.form-error` above the Gym list: moving it next to the restored select would change the markup. It is readable (`--danger` on `--bg`).
+- A failed Plan change's message stays where it is, a `.form-error` above the Gym list: moving it next to the restored select would change the markup. It is readable (`--danger` on `--bg`). (accepted by the author)
 
 ## Adjustments after the walk
 

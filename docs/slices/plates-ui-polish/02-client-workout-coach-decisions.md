@@ -10,7 +10,7 @@
 
 - [x] No npm or NuGet package.
 - [x] Uses only the shared classes from 01 (`.card`, `.row-card`, `.tile`, `.badge`, `.pill`) and the tokens; defines no new shared pattern and no raw colour. Page-specific layout (the set row's columns, the dimmed state) lives in the page's own stylesheet.
-- [x] Workout page: exercise cards; set rows in columns (set number, Target, weight, reps); inset fields; a removed set and a skipped exercise dimmed but still readable (AA contrast on the dimmed text); the add/remove set controls as small secondary buttons.
+- [x] Workout page (see Deviations: no Target column, no removed-set row): exercise cards; set rows in columns (set number, Target, weight, reps); inset fields; a removed set and a skipped exercise dimmed but still readable (AA contrast on the dimmed text); the add/remove set controls as small secondary buttons.
 - [x] Save result: per exercise the decision badge, the reason, the next Target and the Record; the „Naujas rekordas!“ badge in the record variant; validation errors under the set or exercise they belong to stay where they are and readable.
 - [x] Decision labels: in `workout.html` and `client-decisions.html` switch `code code-{{…}}` to `badge badge-{{…}}`, then remove the `.code` / `.code-*` aliases from `styles.css` (no spec references `.code`).
 - [x] Client decisions page: one `.card` per workout (date as the card heading), decision rows laid out as on the workout result, the same badges.

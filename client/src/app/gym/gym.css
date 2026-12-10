@@ -1,15 +1,29 @@
-.gym-name {
-  font-size: 1.2rem;
-  font-weight: 600;
+/* The owner's Gym page: the Plan and the usage as stat tiles, each invitation form a card (the link box below them is
+   a card of its own, so no card sits inside another), the pending invitations as row cards (base table rows). */
+
+.usage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
-.usage p {
-  margin: 0.3rem 0;
+.gym-name {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* Each tile holds its whole text (600 weight), not the 1.5rem value and its label. */
+.usage .tile {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .invite,
 .pending {
-  margin-top: 2rem;
+  margin-top: var(--space-8);
 }
 
 .invite {
@@ -20,18 +34,20 @@
 .client-invite {
   display: flex;
   align-items: flex-end;
-  gap: 1rem;
-  margin-top: 0.75rem;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--space-1);
 }
 
 .field label {
   font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .field-error {
@@ -39,7 +55,22 @@
 }
 
 .invitations {
+  width: 100%;
   min-width: min(36rem, 100%);
+}
+
+.invitations td {
+  vertical-align: middle;
+}
+
+.invitations time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* „Atšaukti“ small, as the other row buttons. */
+.invitations button {
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.9rem;
 }
 
 .loading {

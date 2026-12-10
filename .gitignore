@@ -16,3 +16,5 @@ TestResults/
 client/node_modules/
 client/dist/
 client/.angular/
+# Self-signed certificate and key for the Compose client (created at container start)
+client/certs/

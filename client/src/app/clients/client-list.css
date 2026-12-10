@@ -15,10 +15,6 @@
   vertical-align: middle;
 }
 
-.clients tbody > tr:hover > td {
-  background: var(--surface-raised);
-}
-
 .clients a {
   font-weight: 600;
 }

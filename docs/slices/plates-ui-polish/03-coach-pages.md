@@ -29,6 +29,7 @@
 - Assignment page (`program-assignment.css`): the fieldset loses its border, its options a column of `.row-card.selectable` labels (the whole card clicks its radio, the focus ring on the card, the checked one selected through the shared `:has(input:checked)`); the reset warning a `.notice`; „Priskirti“ the base primary and disabled button.
 - `npx ng build` green; `npx ng test --watch=false`: 20 files, 292 specs passed, none changed.
 - Pre-commit check (/code-review medium): no findings.
+- Review fixes after /review-changes (author's choices): the row hover on the client and program lists dropped (the rows themselves do not click); the Stuck rule written once (`@let stuck` in the row, used by `.attention` and the badge); the program list cells selected by class (`name`, `count`, `created`), not by position; `program-form.css` sets each actions row's gap once and the small row buttons at 0.9rem as on the workout page. „Nauja programa“ keeps its page rule (Deviations), the assignment page's empty-state link stays plain, and the link box inside a card goes to slice 04.
 
 ## Deviations
 

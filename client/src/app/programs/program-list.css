@@ -30,17 +30,13 @@
   vertical-align: middle;
 }
 
-.programs tbody > tr:hover > td {
-  background: var(--surface-raised);
-}
-
 /* The name stands out; the count and the date are details. */
-.programs tbody td:first-child {
+.programs .name {
   font-weight: 600;
 }
 
-.programs tbody td:nth-child(2),
-.programs tbody td:nth-child(3) {
+.programs .count,
+.programs .created {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

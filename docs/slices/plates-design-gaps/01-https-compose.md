@@ -4,7 +4,7 @@
 
 **Blocked by:** nothing (steps 1–8 merged).
 
-**Status:** done
+**Status:** done (merged, PR #46)
 
 **Branch:** before any change, create `https-compose` from an up-to-date `main`. When the slice is complete, summarize the changes and ask the author before committing; never commit without approval, never merge.
 

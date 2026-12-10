@@ -1,22 +1,29 @@
+/* The coach's client list after the prototype's leaderboard row: each client a row card (base table rows), the Stuck
+   count a warning badge above zero. */
+
 .invite {
   max-width: 40rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
 }
 
 .clients {
+  width: 100%;
   min-width: min(32rem, 100%);
+}
+
+.clients td {
+  vertical-align: middle;
 }
 
 .clients a {
   font-weight: 600;
 }
 
+.clients .stuck {
+  font-variant-numeric: tabular-nums;
+}
+
 .muted,
 .loading {
   color: var(--muted);
-}
-
-.stuck.attention {
-  font-weight: 700;
-  background: var(--warning-tint);
 }

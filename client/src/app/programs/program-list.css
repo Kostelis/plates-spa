@@ -1,9 +1,48 @@
+/* The program list after the prototype's leaderboard row: each program a row card (base table rows). */
+
 .actions {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-4);
+}
+
+/* „Nauja programa“ is a link to a page, shown as the page's primary button. */
+.actions a {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-input);
+  background: var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.actions a:hover {
+  filter: brightness(1.12);
 }
 
 .programs {
+  width: 100%;
   min-width: min(30rem, 100%);
+}
+
+.programs td {
+  vertical-align: middle;
+}
+
+/* The name stands out; the count and the date are details. */
+.programs .name {
+  font-weight: 600;
+}
+
+.programs .count,
+.programs .created {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.programs a {
+  font-weight: 600;
 }
 
 .loading {

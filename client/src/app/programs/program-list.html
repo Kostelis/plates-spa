@@ -20,9 +20,9 @@
       <tbody>
         @for (program of programs; track program.id) {
           <tr>
-            <td>{{ program.name }}</td>
-            <td>{{ program.exercises.length }}</td>
-            <td><time [attr.datetime]="program.createdAt">{{ formatCreated(program.createdAt) }}</time></td>
+            <td class="name">{{ program.name }}</td>
+            <td class="count">{{ program.exercises.length }}</td>
+            <td class="created"><time [attr.datetime]="program.createdAt">{{ formatCreated(program.createdAt) }}</time></td>
             <td><a [routerLink]="['/programs', program.id]">Redaguoti</a></td>
           </tr>
         }

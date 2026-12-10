@@ -11,6 +11,7 @@
 - [ ] No npm or NuGet package.
 - [ ] Uses only the shared classes from 01 (`.card`, `.row-card`, `.tile`, `.badge`, `.pill`) and the tokens; defines no new shared pattern and no raw colour. Page-specific layout lives in each page's own stylesheet.
 - [ ] Gym page: the Plan and the usage counts as `.tile`s, keeping today's texts („Planas: …“, „Klientai: …, laukiantys kvietimai: …, iš viso … iš …“; a tile may wrap a text, not split it into new texts); „Pakviesti trenerį“ and „Pakviesti klientą“ forms in cards, the „Treneris“ select inset; the pending list as row cards with „Atšaukti“ as a small danger or secondary button; the link box with „Kopijuoti“.
+- [ ] No card inside a same-colour card: the shared invitation link box is a `.card` since slice 03, so where this slice puts an invitation form in a card, drop the box's card look there or make the outer one not a card.
 - [ ] Administrator Gym list: each Gym a row card (name, Plan select, usage); „Nauja sporto salė“ form in a card; the owner's link box; a failed Plan change's message readable next to the restored select.
 - [ ] Markup stays: labels, roles, headings and texts unchanged; only classes (and at most a wrapper) added. All client specs pass unchanged; a needed change to an approved test stops the slice for the author's consent.
 - [ ] `npx ng test --watch=false` and `npx ng build` in `client/`.

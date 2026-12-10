@@ -36,7 +36,7 @@
     </div>
 
     @for (row of rows(); track row.key; let i = $index, first = $first, last = $last) {
-      <fieldset class="program-exercise">
+      <fieldset class="program-exercise card">
         <legend>Pratimas Nr. {{ i + 1 }}</legend>
 
         @let serverErrors = rowErrors()[row.key] ?? [];

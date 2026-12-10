@@ -34,7 +34,9 @@ docker compose up --build
 | `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` | no | the platform administrator, created at startup if both are set and it does not exist yet |
 | `DEMO_PASSWORD` | no | Development only: the password of both demo users; when set, the demo data is seeded at startup into a database with no Gym (see [Presenting the demo](#presenting-the-demo)). At least 8 characters. |
 
-This starts PostgreSQL on port 5432, the API on http://localhost:8080 and the client on http://localhost:4200. The client's nginx forwards `/api/` to the API with the prefix stripped, so the browser talks to one origin. In Development the API applies database migrations at startup. The OpenAPI document is at http://localhost:8080/openapi/v1.json.
+This starts PostgreSQL on port 5432, the API on http://localhost:8080 and the client on https://localhost:4200. The client's nginx terminates TLS and forwards `/api/` to the API (plain HTTP over the Compose network) with the prefix stripped, so the browser talks to one origin; http://localhost:4200 is redirected to HTTPS. In Development the API applies database migrations at startup. The OpenAPI document is at http://localhost:8080/openapi/v1.json.
+
+The first start creates `client/certs/` (gitignored) with a self-signed certificate for `localhost`; later starts, rebuilds and `docker compose down -v` reuse it. The browser warns about it once per browser until it is accepted or trusted. To make the warning disappear on Windows, import `client/certs/localhost.crt` into "Trusted Root Certification Authorities" of the current user (double-click the file, Install Certificate, Current User, place it in that store), then restart the browser. Delete `client/certs/` to get a new certificate (trust the new one again). The certificate is valid for 365 days; a start within a day of its expiry creates a new one, and a trusted certificate must then be trusted again.
 
 nginx looks up the API's address once, when it starts: if only the `api` container is recreated, run `docker compose restart client`.
 
@@ -65,7 +67,7 @@ With `DEMO_PASSWORD` in `.env` (or the `DemoData:Password` user secret), the fir
 | coach (owner + coach) | `treneris@plates.example` |
 | client | `klientas@plates.example` |
 
-The flow in the browser, on http://localhost:4200 (`docker compose up --build`). Each tab keeps its own session, so the client and the coach can be shown side by side:
+The flow in the browser, on https://localhost:4200 (`docker compose up --build`). Each tab keeps its own session, so the client and the coach can be shown side by side:
 
 1. Sign in as `klientas@plates.example`. The workout page shows the Targets: squat 60 kg, bench press 47,5 kg.
 2. Log squat 60 × 8, 8, 8 and bench press 47,5 × 7, 5, 4 (the weights are prefilled with the Targets; type the reps), then „Išsaugoti treniruotę“. The result: squat 65 kg DIDINTI, Record 76,0 („Naujas rekordas!“); bench press 42,5 kg MAŽINTI.
@@ -85,7 +87,7 @@ To start again from the seeded state, reset the database volume: `docker compose
 
 ### Presenting the full journey
 
-The whole design-document scope in the browser, from the platform administrator to a logged workout. It needs `PLATFORM_ADMIN_EMAIL` and `PLATFORM_ADMIN_PASSWORD` in `.env` (the administrator is created at startup when both are set); start from a fresh volume (`docker compose down -v`, then `docker compose up --build`) and open http://localhost:4200 (also to present again). If `DEMO_PASSWORD` is set, the section 7 Gym is seeded as well; these steps do not touch it.
+The whole design-document scope in the browser, from the platform administrator to a logged workout. It needs `PLATFORM_ADMIN_EMAIL` and `PLATFORM_ADMIN_PASSWORD` in `.env` (the administrator is created at startup when both are set); start from a fresh volume (`docker compose down -v`, then `docker compose up --build`) and open https://localhost:4200 (also to present again). If `DEMO_PASSWORD` is set, the section 7 Gym is seeded as well; these steps do not touch it.
 
 Nothing sends emails: every invitation shows its link with „Kopijuoti“; copy it by hand and open it in another tab. Each tab keeps its own session (sessionStorage), so keep one tab per role side by side: administrator, owner, coach, client. Opening a link in a tab replaces that tab's session only once the invitation is accepted.
 

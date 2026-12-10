@@ -26,6 +26,7 @@ services:
       PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
       PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
       DemoData__Password: ${DEMO_PASSWORD:-}
+      Invitations__BaseUrl: https://localhost:4200
     ports:
       - "8080:8080"
     depends_on:
@@ -36,7 +37,10 @@ services:
     build:
       context: client
     ports:
-      - "4200:80"
+      - "4200:443"
+    volumes:
+      # The self-signed certificate, created on the first start; a bind mount survives `down -v` and `--build`.
+      - ./client/certs:/etc/nginx/certs
     depends_on:
       - api
 

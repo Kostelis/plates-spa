@@ -1,5 +1,8 @@
 # Plates
 
+- Programų sistemų projektavimas II užduotis – `plates-demo` branch
+- Programų sistemų projektavimas III užduotis – `main` branch
+
 SaaS for gyms and personal coaches: a coach assigns strength training programs to clients, and after each logged workout the progression engine calculates the next session's weight and reps.
 
 ## Projects
@@ -117,6 +120,10 @@ cd client
 npm test
 npm run build
 ```
+
+## Architecture document
+
+The architecture document (Lithuanian, course stage III) is [docs/architekturos-dokumentas.md](docs/architekturos-dokumentas.md): the system diagram with the data path of one workout, the SaaS checks and the changes since the design document. Its "Pagrindinis kokybės atributas" section lists the commands that repeat the modifiability check (a second progression scheme on the never-merged branch `top-set-back-off-scheme`) and the recorded result.
 
 ## Client development
 
